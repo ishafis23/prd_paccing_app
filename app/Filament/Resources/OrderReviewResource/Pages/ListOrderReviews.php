@@ -13,4 +13,9 @@ class ListOrderReviews extends ListRecords
     {
         return [];
     }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [OrderReviewResource\Widgets\RatingPerusahaanWidget::class];
+    }
 }

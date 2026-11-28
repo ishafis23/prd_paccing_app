@@ -38,6 +38,34 @@ class UlasanService
         ]);
     }
 
+    /**
+     * Rating perusahaan: rata-rata SEMUA ulasan customer (seluruh teknisi),
+     * opsional dibatasi sejak tanggal tertentu.
+     *
+     * @return array{rata_rata: ?float, jumlah: int, sebaran: array<int, int>, puas_persen: ?int}
+     */
+    public function ringkasanPerusahaan(?\DateTimeInterface $sejak = null): array
+    {
+        $q = OrderReview::query()->when($sejak, fn ($q) => $q->where('created_at', '>=', $sejak));
+
+        $jumlah = (int) (clone $q)->count();
+        $rata = (clone $q)->avg('rating');
+        $perBintang = (clone $q)->selectRaw('rating, COUNT(*) as n')->groupBy('rating')->pluck('n', 'rating');
+
+        $sebaran = [];
+        for ($i = 5; $i >= 1; $i--) {
+            $sebaran[$i] = (int) ($perBintang[$i] ?? 0);
+        }
+
+        return [
+            'rata_rata' => $rata === null ? null : round((float) $rata, 2),
+            'jumlah' => $jumlah,
+            'sebaran' => $sebaran,
+            // Persentase ulasan 4–5 bintang.
+            'puas_persen' => $jumlah > 0 ? (int) round(($sebaran[5] + $sebaran[4]) * 100 / $jumlah) : null,
+        ];
+    }
+
     /** @return array{rata_rata: ?float, jumlah: int} */
     public function ringkasanTeknisi(int $teknisiId): array
     {

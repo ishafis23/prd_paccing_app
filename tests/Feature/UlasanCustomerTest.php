@@ -6,6 +6,7 @@ use App\Filament\Resources\OrderReviewResource;
 use App\Models\Order;
 use App\Models\OrderReview;
 use App\Models\User;
+use App\Services\UlasanService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
@@ -84,4 +85,25 @@ it('admin/owner bisa melihat daftar ulasan; teknisi tidak', function () {
 
     $this->actingAs($this->teknisi);
     expect(OrderReviewResource::canViewAny())->toBeFalse();
+});
+
+it('rating perusahaan = rata-rata semua ulasan (semua teknisi) dan tampil di halaman admin Ulasan Customer', function () {
+    OrderReview::create(['order_id' => $this->order->id, 'teknisi_id' => $this->teknisi->id, 'rating' => 5]);
+    $o2 = Order::factory()->create(['status' => OrderStatus::Selesai]);
+    OrderReview::create(['order_id' => $o2->id, 'teknisi_id' => $o2->teknisi_id, 'rating' => 4]);
+    $o3 = Order::factory()->create(['status' => OrderStatus::Selesai]);
+    OrderReview::create(['order_id' => $o3->id, 'teknisi_id' => $o3->teknisi_id, 'rating' => 3]);
+
+    $r = app(UlasanService::class)->ringkasanPerusahaan();
+    expect($r['rata_rata'])->toBe(4.0)
+        ->and($r['jumlah'])->toBe(3)
+        ->and($r['sebaran'])->toBe([5 => 1, 4 => 1, 3 => 1, 2 => 0, 1 => 0])
+        ->and($r['puas_persen'])->toBe(67);
+
+    $admin = tap(User::factory()->create(), fn ($u) => $u->assignRole(RoleName::Admin->value));
+    $this->actingAs($admin);
+    Livewire::test(OrderReviewResource\Widgets\RatingPerusahaanWidget::class)
+        ->assertSee('Rating Perusahaan')
+        ->assertSee('4,0 / 5')
+        ->assertSee('Dari 3 ulasan');
 });
