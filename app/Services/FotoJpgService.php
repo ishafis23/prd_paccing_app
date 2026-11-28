@@ -18,14 +18,14 @@ class FotoJpgService
 
     public const KUALITAS = 85;
 
-    /** @return string path relatif di disk `public` */
-    public function simpan(UploadedFile $file, string $direktori): string
+    /** @return string path relatif di disk `$disk` (default `public`) */
+    public function simpan(UploadedFile $file, string $direktori, string $disk = 'public'): string
     {
         $isi = @file_get_contents($file->getRealPath());
         $gambar = $isi !== false ? @imagecreatefromstring($isi) : false;
 
         if ($gambar === false) {
-            return $file->store($direktori, 'public');
+            return $file->store($direktori, $disk);
         }
 
         $lebar = imagesx($gambar);
@@ -43,7 +43,7 @@ class FotoJpgService
         $jpg = (string) ob_get_clean();
 
         $path = trim($direktori, '/').'/'.Str::random(40).'.jpg';
-        Storage::disk('public')->put($path, $jpg);
+        Storage::disk($disk)->put($path, $jpg);
 
         return $path;
     }

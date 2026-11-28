@@ -5,6 +5,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MitraController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\Portal\BerkasController as PortalBerkasController;
 use App\Http\Controllers\PublicBerkasController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\SuratJalanController;
 use App\Http\Controllers\TeknisExpenseController;
 use App\Http\Controllers\TemporaryPhotoUploadController;
 use App\Livewire\Auth\Login;
+use App\Livewire\Mitra\Daftar as MitraDaftar;
 use App\Livewire\Portal\Dashboard as PortalDashboard;
 use App\Livewire\Portal\Invoice as PortalInvoice;
 use App\Livewire\Portal\InvoiceDetail as PortalInvoiceDetail;
@@ -37,6 +39,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+
+// Program mitra teknisi (dev-plan/mitra/00 Fase 1): info publik + formulir pendaftaran.
+Route::get('/mitra', [MitraController::class, 'landing'])->name('mitra.landing');
+Route::get('/mitra/daftar', MitraDaftar::class)->name('mitra.daftar');
+Route::get('/berkas-mitra/{mitra}/{jenis}/{index?}', [MitraController::class, 'berkas'])
+    ->middleware('auth')->whereIn('jenis', ['ktp', 'selfie', 'stnk', 'alat'])->whereNumber('index')
+    ->name('mitra.berkas');
 
 Route::get('/login', Login::class)->middleware('guest')->name('login');
 

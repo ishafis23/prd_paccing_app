@@ -86,6 +86,10 @@
                     Kontak
                     <span class="absolute inset-x-3 -bottom-0.5 h-0.5 scale-x-0 rounded-full bg-sky-600 transition-transform duration-300 group-hover:scale-x-100"></span>
                 </a>
+                <a href="{{ route('mitra.landing') }}" class="group relative rounded-full px-3 py-2 transition hover:text-sky-700">
+                    Gabung Mitra
+                    <span class="absolute inset-x-3 -bottom-0.5 h-0.5 scale-x-0 rounded-full bg-sky-600 transition-transform duration-300 group-hover:scale-x-100"></span>
+                </a>
             </nav>
 
             <div class="flex items-center gap-2">
@@ -360,6 +364,9 @@
                 @if ($namaPemilik)
                     <p class="mt-3 text-xs text-gray-500">Owner: {{ $namaPemilik }}</p>
                 @endif
+                <a href="{{ route('mitra.landing') }}" class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20">
+                    <x-heroicon-o-user-plus class="h-4 w-4" /> Teknisi AC? Gabung jadi mitra
+                </a>
             </div>
             <div>
                 <p class="text-sm font-bold text-white">Kontak</p>
