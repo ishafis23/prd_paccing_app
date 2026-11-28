@@ -19,23 +19,22 @@
         <livewire:teknisi.laporan-pengeluaran />
     @else
         {{-- Summary Cards --}}
-        <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-gray-100">
-                <span class="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                    <x-heroicon-o-bolt class="h-5 w-5" />
+        {{-- Capaian Games bulan ini (total rupiah sengaja tidak ditampilkan — req 29 Nov 2026) --}}
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+            <div class="flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                    <x-heroicon-o-trophy class="h-5 w-5" />
                 </span>
-                <p class="mt-2 text-sm font-extrabold text-gray-900">{{ $this->formatRupiah($this->pendapatanHariIni) }}</p>
-                <p class="mt-0.5 text-[11px] font-medium text-gray-500">Hari Ini</p>
+                <p class="text-sm font-bold text-gray-900">Capaian Games Bulan Ini</p>
             </div>
-            <div class="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-gray-100">
-                <span class="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                    <x-heroicon-o-calendar-days class="h-5 w-5" />
-                </span>
-                <p class="mt-2 text-sm font-extrabold text-gray-900">{{ $this->formatRupiah($this->pendapatanBulanIni) }}</p>
-                <p class="mt-0.5 text-[11px] font-medium text-gray-500">Bulan Ini</p>
-                <div class="mt-2 space-y-0.5 border-t border-gray-100 pt-2 text-[11px] font-semibold text-gray-700">
-                    <p>🏆 Game 5 (omset): {{ $this->capaianGamesBulanIni['games5'] }} kali</p>
-                    <p>Game 6 (unit): {{ $this->capaianGamesBulanIni['games6'] }} kali</p>
+            <div class="mt-3 grid grid-cols-2 gap-2 text-center">
+                <div class="rounded-xl bg-emerald-50 p-2">
+                    <p class="text-lg font-extrabold text-emerald-700">{{ $this->capaianGamesBulanIni['games5'] }}<span class="text-xs font-semibold"> kali</span></p>
+                    <p class="text-[11px] font-medium text-gray-600">Game 5 (omset)</p>
+                </div>
+                <div class="rounded-xl bg-blue-50 p-2">
+                    <p class="text-lg font-extrabold text-blue-700">{{ $this->capaianGamesBulanIni['games6'] }}<span class="text-xs font-semibold"> kali</span></p>
+                    <p class="text-[11px] font-medium text-gray-600">Game 6 (unit)</p>
                 </div>
             </div>
         </div>
@@ -72,9 +71,8 @@
 
         {{-- Table --}}
         <div class="rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
-            <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+            <div class="border-b border-gray-100 px-4 py-3">
                 <h2 class="font-bold text-gray-900">Riwayat Pendapatan Jasa</h2>
-                <span class="text-sm font-bold text-emerald-600">{{ $this->formatRupiah($this->totalPendapatanFilter) }}</span>
             </div>
 
             @if ($g = $this->gamesHarian)
