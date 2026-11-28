@@ -267,16 +267,56 @@
                 <p class="mt-1 text-xs text-gray-600">Bagaimana pekerjaan teknisi kami{{ $teknisi?->name ? ' ('.$teknisi->name.')' : '' }}?</p>
                 <form method="POST" action="{{ route('resi.ulasan', ['order' => $order->id, 'token' => $order->resi_token]) }}" class="mt-3 space-y-3">
                     @csrf
-                    <div class="flex flex-row-reverse justify-end gap-1 text-3xl">
-                        @for ($i = 5; $i >= 1; $i--)
-                            <input type="radio" name="rating" id="bintang{{ $i }}" value="{{ $i }}" class="peer sr-only" required @checked(old('rating') == $i)>
-                            <label for="bintang{{ $i }}" class="cursor-pointer text-gray-300 peer-checked:text-amber-500 hover:text-amber-400 [&:has(~label:hover)]:text-amber-400 peer-hover:text-amber-400" title="{{ $i }} bintang">★</label>
+                    {{-- Bintang diwarnai lewat JS sederhana (bukan trik CSS peer/:has)
+                         supaya jalan di browser HP lama & tidak "nyangkut" hover di layar sentuh. --}}
+                    <div id="ulasanBintang" class="flex items-center gap-1" role="radiogroup" aria-label="Nilai bintang">
+                        @for ($i = 1; $i <= 5; $i++)
+                            <label class="relative cursor-pointer select-none px-0.5 text-4xl leading-none" style="color:#d1d5db; -webkit-tap-highlight-color:transparent;" title="{{ $i }} bintang" data-bintang="{{ $i }}">
+                                <input type="radio" name="rating" value="{{ $i }}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" @checked(old('rating') == $i)>
+                                ★
+                            </label>
                         @endfor
                     </div>
+                    <p id="ulasanBintangInfo" class="text-xs text-gray-500">Ketuk bintang untuk memberi nilai.</p>
                     <textarea name="komentar" rows="3" maxlength="1000" placeholder="Komentar (opsional)"
                         class="block w-full rounded-lg border border-gray-200 p-2 text-sm">{{ old('komentar') }}</textarea>
                     <button type="submit" class="w-full rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white">Kirim Penilaian</button>
                 </form>
+                <script>
+                    (function () {
+                        var wadah = document.getElementById('ulasanBintang');
+                        var info = document.getElementById('ulasanBintangInfo');
+                        if (!wadah) return;
+                        var form = wadah.form || wadah.closest('form');
+                        var label = wadah.querySelectorAll('label[data-bintang]');
+                        function nilai() {
+                            var r = wadah.querySelector('input[name=rating]:checked');
+                            return r ? parseInt(r.value, 10) : 0;
+                        }
+                        function cat() {
+                            var n = nilai();
+                            for (var i = 0; i < label.length; i++) {
+                                label[i].style.color = (i < n) ? '#f59e0b' : '#d1d5db';
+                            }
+                            info.textContent = n ? ('Nilai Anda: ' + n + ' dari 5 bintang') : 'Ketuk bintang untuk memberi nilai.';
+                            info.style.color = '';
+                        }
+                        for (var i = 0; i < label.length; i++) {
+                            label[i].addEventListener('click', function () { setTimeout(cat, 0); });
+                        }
+                        wadah.addEventListener('change', cat);
+                        if (form) {
+                            form.addEventListener('submit', function (e) {
+                                if (!nilai()) {
+                                    e.preventDefault();
+                                    info.textContent = 'Pilih jumlah bintang dulu sebelum mengirim.';
+                                    info.style.color = '#dc2626';
+                                }
+                            });
+                        }
+                        cat();
+                    })();
+                </script>
             @endif
         </section>
     @endif

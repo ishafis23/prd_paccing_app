@@ -310,6 +310,9 @@ class Presenter
                 'metode_tunai' => $order->metodeTunai(),
                 'bayar_dilaporkan' => (bool) $order->bayar_dilaporkan_teknisi,
                 'bukti_url' => self::url($order->bukti_pembayaran),
+                // Sama dgn syarat tutup order di TeknisiService: wajib utk
+                // rumahan (semua metode, termasuk tunai), opsional utk instansi.
+                'bukti_wajib' => $order->jenis_pelanggan !== \App\Enums\CustomerJenis::Company,
                 'status_bayar' => $bayar?->status?->value,
                 'resi_url' => $order->resi_token ? \App\Support\Url::absolute('resi.show', [$order->id, $order->resi_token]) : null,
                 'setoran_aktif' => $handover ? ['id' => $handover->id, 'status' => $handover->status->value] : null,
