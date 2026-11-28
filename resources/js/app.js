@@ -19,6 +19,11 @@ import QrScanner from 'qr-scanner';
  * cepat, kualitas masih cukup jelas dibaca sbg bukti.
  */
 function compressImage(file, maxDimension = 1200, quality = 0.7) {
+    // Versi aman (anti foto hitam) dari public/js/camera-upload.js, dimuat di layout teknisi.
+    if (typeof window.kompresFotoAman === 'function') {
+        return window.kompresFotoAman(file, maxDimension, quality);
+    }
+
     return new Promise((resolve, reject) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
@@ -40,7 +45,10 @@ function compressImage(file, maxDimension = 1200, quality = 0.7) {
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; // JPEG tanpa alpha: PNG transparan jangan jadi hitam
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
 
             canvas.toBlob((blob) => {
                 if (!blob) {

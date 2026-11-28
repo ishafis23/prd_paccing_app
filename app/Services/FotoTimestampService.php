@@ -62,6 +62,11 @@ class FotoTimestampService
 
             $this->gambarCap($gambar, ($waktu ?? now())->format('d/m/Y H:i:s'));
 
+            // Tanpa ini GD membuang kanal alpha saat simpan ulang -> area transparan PNG/WebP jadi hitam.
+            if ($tipe !== IMAGETYPE_JPEG) {
+                imagesavealpha($gambar, true);
+            }
+
             $ok = match ($tipe) {
                 IMAGETYPE_PNG => imagepng($gambar, $file),
                 IMAGETYPE_WEBP => imagewebp($gambar, $file, 88),

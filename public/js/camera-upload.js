@@ -3,54 +3,153 @@
  * Menggunakan Camera API (getUserMedia) untuk kamera yang lebih reliable
  * Penggunaan: x-data="photoUpload('fieldName', orderId)"
  */
+/**
+ * Kompres foto di browser sebelum upload.
+ *
+ * Perbaikan "foto jadi hitam" (keluhan klien 28 Nov 2026):
+ *  1. Kanvas diisi PUTIH dulu — JPEG tidak punya transparansi, jadi PNG
+ *     transparan (mis. resi/bukti transfer hasil "bagikan" dari e-wallet)
+ *     sebelumnya berubah hitam.
+ *  2. Foto kamera beresolusi sangat besar (48–200 MP) di HP Android kadang
+ *     gagal digambar ke kanvas (memori/GPU habis) dan hasilnya kanvas hitam
+ *     polos TANPA error. Sekarang gambar di-decode langsung dalam ukuran
+ *     kecil (createImageBitmap + resize) dan hasilnya dicek: bila hitam
+ *     polos, dicoba ulang lebih kecil, lalu terakhir kirim file asli.
+ */
 function compressImageFile(file, maxDimension = 1200, quality = 0.7) {
+    return kompresFotoAman(file, maxDimension, quality);
+}
+
+function hitungUkuranFoto(width, height, maxDimension) {
+    if (width <= maxDimension && height <= maxDimension) {
+        return { width, height };
+    }
+
+    return width > height
+        ? { width: maxDimension, height: Math.max(1, Math.round((height * maxDimension) / width)) }
+        : { width: Math.max(1, Math.round((width * maxDimension) / height)), height: maxDimension };
+}
+
+function muatGambarElemen(file) {
     return new Promise((resolve, reject) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
-
         img.onload = () => {
             URL.revokeObjectURL(url);
-
-            let { width, height } = img;
-            if (width > maxDimension || height > maxDimension) {
-                if (width > height) {
-                    height = Math.round((height * maxDimension) / width);
-                    width = maxDimension;
-                } else {
-                    width = Math.round((width * maxDimension) / height);
-                    height = maxDimension;
-                }
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-
-            canvas.toBlob((blob) => {
-                if (!blob) {
-                    reject(new Error('Gagal memproses gambar.'));
-                    return;
-                }
-
-                resolve(
-                    new File(
-                        [blob],
-                        (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg',
-                        { type: 'image/jpeg' }
-                    )
-                );
-            }, 'image/jpeg', quality);
+            resolve(img);
         };
-
         img.onerror = () => {
             URL.revokeObjectURL(url);
             reject(new Error('Gagal membaca gambar.'));
         };
-
         img.src = url;
     });
 }
+
+/** Decode + skala dalam satu langkah (hemat memori); fallback ke <img>. */
+async function muatGambarKecil(file, maxDimension) {
+    if (typeof createImageBitmap === 'function') {
+        try {
+            const asli = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            const ukuran = hitungUkuranFoto(asli.width, asli.height, maxDimension);
+            asli.close?.();
+
+            const kecil = await createImageBitmap(file, {
+                imageOrientation: 'from-image',
+                resizeWidth: ukuran.width,
+                resizeHeight: ukuran.height,
+                resizeQuality: 'high',
+            });
+
+            return { sumber: kecil, ...ukuran, tutup: () => kecil.close?.() };
+        } catch (err) {
+            // Browser lama / format tidak didukung — pakai jalur <img>.
+        }
+    }
+
+    const img = await muatGambarElemen(file);
+    const ukuran = hitungUkuranFoto(img.naturalWidth || img.width, img.naturalHeight || img.height, maxDimension);
+
+    return { sumber: img, ...ukuran, tutup: () => {} };
+}
+
+/** True bila kanvas hitam polos (tanda gambar gagal digambar). */
+function kanvasHitamPolos(ctx, width, height) {
+    try {
+        const langkahX = Math.max(1, Math.floor(width / 16));
+        const langkahY = Math.max(1, Math.floor(height / 16));
+        const data = ctx.getImageData(0, 0, width, height).data;
+
+        for (let y = 0; y < height; y += langkahY) {
+            for (let x = 0; x < width; x += langkahX) {
+                const i = (y * width + x) * 4;
+                if (data[i] > 10 || data[i + 1] > 10 || data[i + 2] > 10) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    } catch (err) {
+        return false;
+    }
+}
+
+async function kompresSekali(file, maxDimension, quality) {
+    const gambar = await muatGambarKecil(file, maxDimension);
+
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = gambar.width;
+        canvas.height = gambar.height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return null;
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, gambar.width, gambar.height);
+        ctx.drawImage(gambar.sumber, 0, 0, gambar.width, gambar.height);
+
+        if (kanvasHitamPolos(ctx, gambar.width, gambar.height)) {
+            return null;
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+        canvas.width = canvas.height = 0; // lepas memori kanvas segera (penting di HP)
+
+        if (!blob || blob.size === 0) {
+            return null;
+        }
+
+        return new File([blob], (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } finally {
+        gambar.tutup();
+    }
+}
+
+async function kompresFotoAman(file, maxDimension = 1200, quality = 0.7) {
+    for (const ukuran of [maxDimension, 800]) {
+        try {
+            const hasil = await kompresSekali(file, ukuran, quality);
+            if (hasil) {
+                return hasil;
+            }
+        } catch (err) {
+            // coba ukuran berikutnya / file asli
+        }
+    }
+
+    // Kompres gagal (atau hasilnya hitam): kirim file asli bila cukup kecil.
+    if (file.size <= 5 * 1024 * 1024) {
+        return file;
+    }
+
+    throw new Error('Gagal memproses gambar. Coba ambil ulang foto dengan resolusi kamera lebih kecil.');
+}
+
+window.kompresFotoAman = kompresFotoAman;
 
 /**
  * Store Alpine global utk melacak berapa upload foto yang masih berjalan.
