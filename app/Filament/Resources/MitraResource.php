@@ -85,6 +85,8 @@ class MitraResource extends BaseResource
                 Tables\Columns\TextColumn::make('keahlian')->label('Keahlian')
                     ->formatStateUsing(fn ($state, MitraProfile $r) => MitraProfile::labelDaftar($r->keahlian, MitraProfile::KEAHLIAN))
                     ->limit(40)->wrap(),
+                Tables\Columns\TextColumn::make('jenis_ac')->label('Jenis AC')->placeholder('-')
+                    ->formatStateUsing(fn ($state, MitraProfile $r) => MitraProfile::labelDaftar($r->jenis_ac, MitraProfile::JENIS_AC)),
                 Tables\Columns\TextColumn::make('area_layanan')->label('Area')
                     ->formatStateUsing(fn ($state, MitraProfile $r) => MitraProfile::labelDaftar($r->area_layanan, MitraProfile::AREA)),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge()
@@ -94,6 +96,8 @@ class MitraResource extends BaseResource
             ->filters([
                 Tables\Filters\SelectFilter::make('keahlian')->label('Keahlian')->options(MitraProfile::KEAHLIAN)
                     ->query(fn ($query, array $data) => $data['value'] ? $query->whereJsonContains('keahlian', $data['value']) : $query),
+                Tables\Filters\SelectFilter::make('jenis_ac')->label('Jenis AC')->options(MitraProfile::JENIS_AC)
+                    ->query(fn ($query, array $data) => $data['value'] ? $query->whereJsonContains('jenis_ac', $data['value']) : $query),
                 Tables\Filters\SelectFilter::make('area')->label('Area')->options(MitraProfile::AREA)
                     ->query(fn ($query, array $data) => $data['value'] ? $query->whereJsonContains('area_layanan', $data['value']) : $query),
             ])
@@ -136,6 +140,8 @@ class MitraResource extends BaseResource
                     Infolists\Components\TextEntry::make('pengalaman_tahun')->label('Lama pengalaman')->suffix(' tahun'),
                     Infolists\Components\TextEntry::make('keahlian')->label('Keahlian')
                         ->formatStateUsing(fn ($state, MitraProfile $r) => MitraProfile::labelDaftar($r->keahlian, MitraProfile::KEAHLIAN)),
+                    Infolists\Components\TextEntry::make('jenis_ac')->label('Jenis AC dikuasai')->placeholder('-')
+                        ->formatStateUsing(fn ($state, MitraProfile $r) => MitraProfile::labelDaftar($r->jenis_ac, MitraProfile::JENIS_AC)),
                     Infolists\Components\TextEntry::make('pengalaman_catatan')->label('Cerita pengalaman')->placeholder('-')->columnSpanFull(),
                     Infolists\Components\TextEntry::make('kendaraan_jenis')->label('Kendaraan')
                         ->formatStateUsing(fn (MitraProfile $r) => (MitraProfile::KENDARAAN[$r->kendaraan_jenis] ?? $r->kendaraan_jenis).' · '.$r->kendaraan_plat),

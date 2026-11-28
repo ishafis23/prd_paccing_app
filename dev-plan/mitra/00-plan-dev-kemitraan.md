@@ -445,6 +445,12 @@ Estimasi backend + admin: ± 4–6 minggu (Fase 0–5). App mobile: ± 3–4 min
 | Link "Gabung Mitra" di landing utama (menu + footer) | `landing.blade.php` |
 | Tes | `tests/Feature/MitraPendaftaranTest.php` (8 tes) |
 
+Revisi 29 Nov 2026 (bendahara/klien): keahlian "Isi / tambah freon" diganti
+**"Service Kebocoran (Identifikasi Kebocoran dan Perbaikan)"** (kunci `service_kebocoran`, data lama
+dikonversi oleh migrasi `2026_11_29_000002`), dan ditambah pilihan wajib **Jenis AC yang dikuasai**:
+Split, Standing, Cassette, VRV (kolom `jenis_ac`). Untuk K1, kompetensi nanti per kategori pekerjaan
+**dan** per jenis AC; `service_kebocoran` belum ada di `ServiceType` → perlu dipetakan saat Fase 2.
+
 Catatan: daftar alat & foto alat disederhanakan menjadi kolom JSON di `mitra_profiles` (bukan tabel `mitra_tools`); verifikasi per alat menyusul bila dibutuhkan.
 
 ## 11. Langkah berikutnya

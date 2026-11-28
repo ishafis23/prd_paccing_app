@@ -109,6 +109,15 @@
                             @error('keahlian') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
                         <div>
+                            <p class="{{ $label }}">Jenis AC yang dikuasai <span class="text-red-600">*</span></p>
+                            <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                @foreach (MitraProfile::JENIS_AC as $kode => $nama)
+                                    <label class="{{ $chip }}"><input type="checkbox" value="{{ $kode }}" wire:model="jenis_ac" class="rounded text-sky-600"> {{ $nama }}</label>
+                                @endforeach
+                            </div>
+                            @error('jenis_ac') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
                             <label class="{{ $label }}" for="pengalaman_catatan">Ceritakan pengalaman Anda <span class="font-normal text-gray-400">(opsional)</span></label>
                             <textarea id="pengalaman_catatan" rows="3" wire:model="pengalaman_catatan" placeholder="Contoh: 4 tahun di bengkel AC X, biasa menangani AC split & cassette." class="{{ $input }}"></textarea>
                             @error('pengalaman_catatan') <p class="{{ $err }}">{{ $message }}</p> @enderror

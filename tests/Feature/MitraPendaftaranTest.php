@@ -29,7 +29,8 @@ function isiFormMitra(array $ubah = []): \Livewire\Features\SupportTesting\Testa
         'alamat' => 'Jl. Perintis Kemerdekaan, Makassar',
         'area_layanan' => ['makassar', 'gowa'],
         'pengalaman_tahun' => 4,
-        'keahlian' => ['cuci_ac', 'service_ac'],
+        'keahlian' => ['cuci_ac', 'service_kebocoran'],
+        'jenis_ac' => ['split', 'vrv'],
         'kendaraan_jenis' => 'motor',
         'kendaraan_plat' => 'dd 1234 ab',
         'alat' => ['manifold', 'tangga'],
@@ -48,7 +49,10 @@ function isiFormMitra(array $ubah = []): \Livewire\Features\SupportTesting\Testa
 
 it('halaman info mitra & formulir bisa dibuka publik', function () {
     $this->get(route('mitra.landing'))->assertOk()->assertSee('Daftar Jadi Mitra')->assertSee('Cara gabung');
-    $this->get(route('mitra.daftar'))->assertOk()->assertSee('Formulir Pendaftaran Mitra Teknisi');
+    $this->get(route('mitra.daftar'))->assertOk()->assertSee('Formulir Pendaftaran Mitra Teknisi')
+        ->assertSee('Service Kebocoran (Identifikasi Kebocoran dan Perbaikan)')
+        ->assertSee('Jenis AC yang dikuasai')->assertSee('VRV')->assertSee('Cassette')
+        ->assertDontSee('tambah freon');
     $this->get(route('landing'))->assertOk()->assertSee(route('mitra.landing'));
 });
 
@@ -62,7 +66,8 @@ it('pendaftaran tersimpan dengan berkas di disk privat dan status pendaftaran', 
     expect($m->status)->toBe(MitraStatus::Pendaftaran)
         ->and($m->no_wa)->toBe('6281234567890')
         ->and($m->kendaraan_plat)->toBe('DD 1234 AB')
-        ->and($m->keahlian)->toBe(['cuci_ac', 'service_ac'])
+        ->and($m->keahlian)->toBe(['cuci_ac', 'service_kebocoran'])
+        ->and($m->jenis_ac)->toBe(['split', 'vrv'])
         ->and($m->foto_alat)->toHaveCount(2)
         ->and($m->persetujuan_data_pada)->not->toBeNull()
         ->and($m->statusLogs()->count())->toBe(1);
@@ -72,9 +77,9 @@ it('pendaftaran tersimpan dengan berkas di disk privat dan status pendaftaran', 
 });
 
 it('validasi field wajib, NIK, dan persetujuan', function () {
-    isiFormMitra(['nik' => '123', 'keahlian' => [], 'fotoKtp' => null, 'setuju' => false])
+    isiFormMitra(['nik' => '123', 'keahlian' => ['tambah_freon'], 'jenis_ac' => [], 'fotoKtp' => null, 'setuju' => false])
         ->call('daftar')
-        ->assertHasErrors(['nik', 'keahlian', 'fotoKtp', 'setuju']);
+        ->assertHasErrors(['nik', 'keahlian.0', 'jenis_ac', 'fotoKtp', 'setuju']);
 
     expect(MitraProfile::count())->toBe(0);
 });

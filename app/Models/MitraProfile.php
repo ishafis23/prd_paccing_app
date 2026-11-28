@@ -26,10 +26,18 @@ class MitraProfile extends Model
     public const KEAHLIAN = [
         'cuci_ac' => 'Cuci AC',
         'service_ac' => 'Service / perbaikan AC',
-        'tambah_freon' => 'Isi / tambah freon',
+        'service_kebocoran' => 'Service Kebocoran (Identifikasi Kebocoran dan Perbaikan)',
         'instalasi' => 'Instalasi / pasang baru',
         'relokasi' => 'Relokasi / bongkar pasang',
         'bongkar' => 'Bongkar unit',
+    ];
+
+    /** Jenis AC yang dikuasai (kunci sama dengan UnitType + VRV). */
+    public const JENIS_AC = [
+        'split' => 'Split',
+        'standing' => 'Standing',
+        'cassette' => 'Cassette',
+        'vrv' => 'VRV',
     ];
 
     public const KENDARAAN = [
@@ -53,7 +61,7 @@ class MitraProfile extends Model
     protected $fillable = [
         'kode', 'user_id', 'status', 'status_alasan',
         'nama', 'no_wa', 'email', 'nik', 'alamat', 'area_layanan',
-        'pengalaman_tahun', 'keahlian', 'pengalaman_catatan',
+        'pengalaman_tahun', 'keahlian', 'jenis_ac', 'pengalaman_catatan',
         'kendaraan_jenis', 'kendaraan_plat', 'alat', 'alat_lainnya',
         'foto_ktp', 'foto_selfie', 'foto_stnk', 'foto_alat',
         'bank_nama', 'bank_no_rekening', 'bank_atas_nama',
@@ -66,6 +74,7 @@ class MitraProfile extends Model
             'status' => MitraStatus::class,
             'area_layanan' => 'array',
             'keahlian' => 'array',
+            'jenis_ac' => 'array',
             'alat' => 'array',
             'foto_alat' => 'array',
             'pengalaman_tahun' => 'integer',

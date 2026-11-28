@@ -12,7 +12,8 @@
     ];
 
     $syarat = [
-        'Berpengalaman mengerjakan AC (cuci, service, isi freon, atau instalasi)',
+        'Berpengalaman mengerjakan AC (cuci, service, service kebocoran, atau instalasi)',
+        'Menguasai jenis AC split, standing, cassette, dan/atau VRV',
         'Punya alat kerja sendiri sesuai keahlian',
         'Punya kendaraan sendiri untuk ke lokasi customer',
         "Berdomisili / siap melayani area {$area}",

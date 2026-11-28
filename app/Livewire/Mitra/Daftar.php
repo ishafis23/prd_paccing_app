@@ -35,6 +35,9 @@ class Daftar extends Component
     /** @var array<int, string> */
     public array $keahlian = [];
 
+    /** @var array<int, string> */
+    public array $jenis_ac = [];
+
     public string $pengalaman_catatan = '';
 
     public string $kendaraan_jenis = 'motor';
@@ -83,6 +86,8 @@ class Daftar extends Component
             'pengalaman_tahun' => ['required', 'integer', 'min:0', 'max:50'],
             'keahlian' => ['required', 'array', 'min:1'],
             'keahlian.*' => [Rule::in(array_keys(MitraProfile::KEAHLIAN))],
+            'jenis_ac' => ['required', 'array', 'min:1'],
+            'jenis_ac.*' => [Rule::in(array_keys(MitraProfile::JENIS_AC))],
             'pengalaman_catatan' => ['nullable', 'string', 'max:1000'],
             'kendaraan_jenis' => ['required', Rule::in(array_keys(MitraProfile::KENDARAAN))],
             'kendaraan_plat' => ['required', 'string', 'max:15'],
@@ -108,6 +113,7 @@ class Daftar extends Component
             'nik.digits' => 'NIK harus 16 digit angka.',
             'area_layanan.required' => 'Pilih minimal satu area layanan.',
             'keahlian.required' => 'Pilih minimal satu keahlian.',
+            'jenis_ac.required' => 'Pilih minimal satu jenis AC.',
             'fotoKtp.required' => 'Foto KTP wajib diunggah.',
             'fotoSelfie.required' => 'Foto selfie wajib diunggah.',
             'fotoAlat.max' => 'Maksimal 3 foto alat.',
@@ -173,7 +179,7 @@ class Daftar extends Component
         try {
             $mitra = $service->daftar(
                 collect($data)->only([
-                    'nama', 'no_wa', 'nik', 'alamat', 'area_layanan', 'pengalaman_tahun', 'keahlian',
+                    'nama', 'no_wa', 'nik', 'alamat', 'area_layanan', 'pengalaman_tahun', 'keahlian', 'jenis_ac',
                     'kendaraan_jenis', 'kendaraan_plat', 'alat',
                 ])->merge([
                     'email' => $data['email'] ?: null,
