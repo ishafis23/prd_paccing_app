@@ -44,13 +44,16 @@ class RiwayatPengerjaan extends Component
                 'customer',
                 fn ($qc) => $qc->where('nama', 'like', '%'.$this->cariNama.'%')
             ))
-            ->when(filled($this->tanggal), fn ($q) => $q->whereDate('updated_at', $this->tanggal))
+            // Tanggal = jadwal dari admin, bukan updated_at yang bergeser saat diverifikasi (dev-plan/1).
+            ->when(filled($this->tanggal), fn ($q) => $q->tanggalKerjaAntara($this->tanggal, $this->tanggal))
             ->when(filled($this->jenisLayanan), fn ($q) => $q->whereHas(
                 'serviceCatalog',
                 fn ($qc) => $qc->where('jenis_layanan', $this->jenisLayanan)
             ))
             ->with(['customer', 'serviceCatalog', 'latestPayment', 'orderItems'])
-            ->orderByDesc('updated_at')
+            ->orderByDesc('tanggal_jadwal')
+            ->orderByDesc('jam_jadwal')
+            ->orderByDesc('id')
             ->paginate(10);
 
         return view('livewire.teknisi.riwayat-pengerjaan', [

@@ -5,6 +5,7 @@ namespace App\Livewire\Teknisi;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -19,15 +20,16 @@ class CapaianKerja extends Component
     }
 
     /**
-     * Order teknisi ini yang berstatus tertentu dan terakhir diperbarui
+     * Order teknisi ini yang berstatus tertentu dan tanggal jadwalnya
      * dalam rentang tanggal.
      */
-    private function ordersRentang(CarbonImmutable $mulai, CarbonImmutable $selesai): \Illuminate\Support\Collection
+    private function ordersRentang(CarbonImmutable $mulai, CarbonImmutable $selesai): Collection
     {
         return Order::query()
             ->untukTeknisi(auth()->id())
             ->whereIn('status', [OrderStatus::Selesai->value, OrderStatus::Terkendala->value])
-            ->whereBetween('updated_at', [$mulai, $selesai])
+            // Dihitung pada tanggal jadwal admin, walau diverifikasi di hari lain (dev-plan/1).
+            ->tanggalKerjaAntara($mulai->toDateString(), $selesai->toDateString())
             ->get();
     }
 
@@ -71,7 +73,7 @@ class CapaianKerja extends Component
         $selesai = $bulan->endOfMonth();
 
         $orders = $this->ordersRentang($mulai, $selesai)
-            ->groupBy(fn (Order $order) => $order->updated_at->toDateString());
+            ->groupBy(fn (Order $order) => $order->tanggalKerja()->toDateString());
 
         $baris = [];
 

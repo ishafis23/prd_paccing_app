@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CustomerJenis;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -178,6 +179,26 @@ class Order extends Model
         return $query->where(function (Builder $q) use ($teknisiId): void {
             $q->where('teknisi_id', $teknisiId)
                 ->orWhereHas('orderTechnicians', fn (Builder $t) => $t->where('teknisi_id', $teknisiId));
+        });
+    }
+
+    /**
+     * Tanggal kerja order = tanggal yang dijadwalkan admin. Tidak ikut
+     * bergeser ketika order baru diverifikasi/dibayar di hari lain
+     * (updated_at berubah). Fallback updated_at hanya untuk data lama tanpa jadwal.
+     */
+    public function tanggalKerja(): CarbonInterface
+    {
+        return $this->tanggal_jadwal ?? $this->updated_at;
+    }
+
+    /** Saring order menurut tanggal kerja (lihat tanggalKerja()) dalam rentang tanggal, inklusif. */
+    public function scopeTanggalKerjaAntara(Builder $query, string $dari, string $sampai): Builder
+    {
+        return $query->where(function (Builder $q) use ($dari, $sampai): void {
+            $q->where(fn (Builder $j) => $j->whereDate('tanggal_jadwal', '>=', $dari)->whereDate('tanggal_jadwal', '<=', $sampai))
+                ->orWhere(fn (Builder $n) => $n->whereNull('tanggal_jadwal')
+                    ->whereDate('updated_at', '>=', $dari)->whereDate('updated_at', '<=', $sampai));
         });
     }
 

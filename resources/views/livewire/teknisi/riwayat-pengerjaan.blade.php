@@ -45,7 +45,7 @@
                     @endif
                     <p class="mt-0.5 flex items-center gap-1 text-xs text-gray-400">
                         <x-heroicon-o-calendar-days class="h-3.5 w-3.5" />
-                        {{ $order->updated_at->format('d M Y') }}
+                        {{ $order->tanggalKerja()->format('d M Y') }}
                     </p>
                 </div>
             </div>

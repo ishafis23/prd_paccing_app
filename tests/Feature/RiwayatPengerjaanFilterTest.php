@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\ServiceCatalog;
 use App\Models\User;
+use App\Services\TeknisiKeuanganService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -33,23 +34,40 @@ it('filter cariNama hanya menampilkan order dgn nama customer yang cocok', funct
         ->assertDontSee('Siti Aminah');
 });
 
-it('filter tanggal hanya menampilkan order yg updated_at-nya di tanggal itu', function () {
-    $customerA = Customer::factory()->create(['nama' => 'Order Tanggal A']);
-    $customerB = Customer::factory()->create(['nama' => 'Order Tanggal B']);
+it('tanggal riwayat = tanggal jadwal admin, walau diverifikasi di hari lain (dev-plan/1)', function () {
+    $customerA = Customer::factory()->create(['nama' => 'Stella Jadwal 28']);
+    $customerB = Customer::factory()->create(['nama' => 'Order Jadwal 29']);
 
-    $orderA = Order::factory()->create(['teknisi_id' => $this->teknisi->id, 'customer_id' => $customerA->id, 'status' => OrderStatus::Selesai]);
-    $orderA->updated_at = Carbon::parse('2026-09-10 10:00:00');
+    // Dijadwalkan 28 Nov, baru diverifikasi admin 29 Nov (updated_at bergeser).
+    $orderA = Order::factory()->create(['teknisi_id' => $this->teknisi->id, 'customer_id' => $customerA->id,
+        'status' => OrderStatus::Selesai, 'tanggal_jadwal' => '2026-11-28']);
+    $orderA->updated_at = Carbon::parse('2026-11-29 10:00:00');
     $orderA->saveQuietly();
 
-    $orderB = Order::factory()->create(['teknisi_id' => $this->teknisi->id, 'customer_id' => $customerB->id, 'status' => OrderStatus::Selesai]);
-    $orderB->updated_at = Carbon::parse('2026-09-15 10:00:00');
-    $orderB->saveQuietly();
+    Order::factory()->create(['teknisi_id' => $this->teknisi->id, 'customer_id' => $customerB->id,
+        'status' => OrderStatus::Selesai, 'tanggal_jadwal' => '2026-11-29']);
 
     Livewire::actingAs($this->teknisi)
         ->test(RiwayatPengerjaan::class)
-        ->set('tanggal', '2026-09-10')
-        ->assertSee('Order Tanggal A')
-        ->assertDontSee('Order Tanggal B');
+        ->assertSeeInOrder(['Order Jadwal 29', 'Stella Jadwal 28', '28 Nov 2026'])
+        ->set('tanggal', '2026-11-28')
+        ->assertSee('Stella Jadwal 28')
+        ->assertDontSee('Order Jadwal 29')
+        ->set('tanggal', '2026-11-29')
+        ->assertSee('Order Jadwal 29')
+        ->assertDontSee('Stella Jadwal 28');
+});
+
+it('capaian kerja harian dihitung pada tanggal jadwal, bukan tanggal verifikasi', function () {
+    $order = Order::factory()->create(['teknisi_id' => $this->teknisi->id,
+        'status' => OrderStatus::Selesai, 'tanggal_jadwal' => '2026-11-28']);
+    $order->updated_at = Carbon::parse('2026-11-29 10:00:00');
+    $order->saveQuietly();
+
+    $harian = app(TeknisiKeuanganService::class)->capaian($this->teknisi, '2026-11')['harian'];
+
+    expect($harian[27]['selesai'])->toBe(1)
+        ->and($harian[28]['selesai'])->toBe(0);
 });
 
 it('filter jenisLayanan hanya menampilkan order dgn kategori katalog yang cocok', function () {

@@ -129,13 +129,13 @@ class TeknisiKeuanganService
         return app(TechnicianIncentiveService::class)->ringkasanGames56($teknisi, Carbon::parse($tanggal));
     }
 
-    /** Order milik tim yang diselesaikan/terkendala pada rentang (berdasar updated_at, seperti web). */
+    /** Order milik tim yang diselesaikan/terkendala pada rentang tanggal jadwal admin (seperti web, dev-plan/1). */
     private function ordersCapaian(User $teknisi, CarbonImmutable $mulai, CarbonImmutable $selesai): Collection
     {
         return Order::query()
             ->untukTeknisi($teknisi->id)
             ->whereIn('status', [OrderStatus::Selesai->value, OrderStatus::Terkendala->value])
-            ->whereBetween('updated_at', [$mulai, $selesai])
+            ->tanggalKerjaAntara($mulai->toDateString(), $selesai->toDateString())
             ->get();
     }
 
@@ -156,7 +156,7 @@ class TeknisiKeuanganService
         $total = Order::query()->untukTeknisi($teknisi->id)->where('status', OrderStatus::Selesai->value)->count();
 
         $grup = $this->ordersCapaian($teknisi, $awal, $awal->endOfMonth())
-            ->groupBy(fn (Order $o): string => $o->updated_at->toDateString());
+            ->groupBy(fn (Order $o): string => $o->tanggalKerja()->toDateString());
 
         $harian = [];
         for ($hari = 1; $hari <= $awal->daysInMonth; $hari++) {
