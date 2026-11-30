@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RoleName;
 use App\Enums\ServiceType;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\KelolaInfoUsaha;
 use App\Filament\Resources\InvoiceResource;
 use App\Filament\Resources\InvoiceResource\Pages\ListInvoices;
 use App\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
@@ -226,18 +227,35 @@ it('(b) baris hanya bisa diedit selama draft', function () {
         ->toThrow(BusinessRuleException::class);
 });
 
-it('(b) multi-order wajib satu customer, status selesai, dan belum punya invoice aktif', function () {
-    $lain = Customer::factory()->create();
+it('(b) multi-order wajib status selesai dan belum punya invoice aktif', function () {
     $a = ($this->buatOrder)();
-    $b = ($this->buatOrder)(1, 75000, '2026-09-02', $lain);
     $belum = ($this->buatOrder)(1, 75000, '2026-09-03', null, false, OrderStatus::Dikerjakan);
 
-    expect(fn () => ($this->svc)()->buat([$a, $b], $this->admin))->toThrow(BusinessRuleException::class, 'customer yang sama');
     expect(fn () => ($this->svc)()->buat([$belum], $this->admin))->toThrow(BusinessRuleException::class, 'belum selesai');
 
     ($this->svc)()->buat([$a], $this->admin);
     expect(fn () => ($this->svc)()->buat([$a], $this->admin))->toThrow(BusinessRuleException::class, 'sudah punya invoice aktif');
     expect(($this->svc)()->bisaDibuatInvoice($a))->toBeFalse();
+});
+
+it('(b) multi-customer: order beberapa cabang (customer berbeda) masuk SATU invoice, ditagih ke customer pilihan', function () {
+    $vida = Customer::factory()->create(['nama' => 'CK VIDA VIEW']);
+    $pettarani = Customer::factory()->create(['nama' => 'CK PETTARANI']);
+    $a = ($this->buatOrder)(2, 70000, '2026-11-15', $vida);
+    $b = ($this->buatOrder)(1, 70000, '2026-11-03', $pettarani);
+    $c = ($this->buatOrder)(1, 70000, '2026-11-20', $vida);
+
+    expect(($this->svc)()->orderTersedia([$vida->id, $pettarani->id])->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$a->id, $b->id, $c->id])->sort()->values()->all());
+
+    $invoice = ($this->svc)()->buat([$a, $b, $c], $this->admin, ['customer_id' => $vida->id]);
+
+    expect($invoice->customer_id)->toBe($vida->id)
+        ->and($invoice->orders()->count())->toBe(3)
+        ->and((float) $invoice->total)->toBe(280000.0)
+        ->and($invoice->items()->where('order_id', $b->id)->value('deskripsi'))->toContain('CK PETTARANI');
+
+    expect(($this->svc)()->orderTersedia([$vida->id, $pettarani->id]))->toBeEmpty();
 });
 
 it('(c) saldo = total − Σ pembayaran tercatat pada order-order invoice', function () {
@@ -504,7 +522,7 @@ it('e2e: Buat Invoice Multi-Order dari halaman daftar Invoice', function () {
 
 it('Info Usaha menyimpan rekening bank & perbarui() lama tidak menghapusnya', function () {
     Livewire::actingAs($this->admin)
-        ->test(\App\Filament\Pages\KelolaInfoUsaha::class)
+        ->test(KelolaInfoUsaha::class)
         ->assertSet('bankNama', 'BCA')
         ->set('bankNama', 'Mandiri')
         ->set('bankRekening', '123456')

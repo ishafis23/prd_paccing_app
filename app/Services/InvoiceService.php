@@ -15,6 +15,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\Url;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -66,17 +67,21 @@ class InvoiceService
     }
 
     /**
-     * Order milik customer yang masih bisa dimasukkan ke invoice baru.
+     * Order milik customer (satu atau beberapa, mis. semua cabang CK) yang
+     * masih bisa dimasukkan ke invoice baru.
      *
+     * @param  Customer|int|iterable<int, Customer|int>  $customer
      * @return Collection<int, Order>
      */
-    public function orderTersedia(Customer|int $customer): Collection
+    public function orderTersedia(Customer|int|iterable $customer): Collection
     {
-        $id = $customer instanceof Customer ? $customer->id : $customer;
+        $ids = collect(is_iterable($customer) ? $customer : [$customer])
+            ->map(fn ($c): int => $c instanceof Customer ? $c->id : (int) $c)
+            ->filter()->unique()->values()->all();
 
         return Order::query()
-            ->with(['customerAddress', 'orderItems'])
-            ->where('customer_id', $id)
+            ->with(['customer', 'customerAddress', 'orderItems'])
+            ->whereIn('customer_id', $ids)
             ->whereIn('status', [OrderStatus::Selesai->value, OrderStatus::ButuhFollowup->value])
             ->whereNotIn('id', DB::table('invoice_orders')
                 ->join('invoices', 'invoices.id', '=', 'invoice_orders.invoice_id')
@@ -88,12 +93,15 @@ class InvoiceService
     }
 
     /**
-     * Buat invoice dari satu/banyak order milik customer yang sama.
+     * Buat invoice dari satu/banyak order. Order boleh dari beberapa customer
+     * (mis. tiap cabang CK = customer sendiri, ditagih dalam satu invoice
+     * bulanan). `customer_id` di $opsi = customer yang ditagih (tampil di
+     * faktur); default customer order pertama.
      *
      * @param  iterable<int, Order>  $orders
-     * @param  array{tanggal?: mixed, jatuh_tempo?: mixed, catatan?: ?string}  $opsi
+     * @param  array{customer_id?: mixed, tanggal?: mixed, jatuh_tempo?: mixed, catatan?: ?string}  $opsi
      *
-     * @throws BusinessRuleException|\Illuminate\Auth\Access\AuthorizationException
+     * @throws BusinessRuleException|AuthorizationException
      */
     public function buat(iterable $orders, User $by, array $opsi = []): Invoice
     {
@@ -105,9 +113,13 @@ class InvoiceService
             throw new BusinessRuleException('Pilih minimal satu order.');
         }
 
-        if ($orders->pluck('customer_id')->unique()->count() > 1) {
-            throw new BusinessRuleException('Semua order dalam satu invoice harus milik customer yang sama.');
+        $customerTagih = filled($opsi['customer_id'] ?? null) ? (int) $opsi['customer_id'] : (int) $orders->first()->customer_id;
+
+        if (! Customer::query()->whereKey($customerTagih)->exists()) {
+            throw new BusinessRuleException('Customer yang ditagih tidak ditemukan.');
         }
+
+        $multiCustomer = $orders->pluck('customer_id')->unique()->count() > 1;
 
         foreach ($orders as $order) {
             if (! in_array($order->status, [OrderStatus::Selesai, OrderStatus::ButuhFollowup], true)) {
@@ -130,10 +142,10 @@ class InvoiceService
 
         for ($percobaan = 0; $percobaan < self::MAKS_PERCOBAAN_NOMOR; $percobaan++) {
             try {
-                return DB::transaction(function () use ($orders, $by, $opsi, $tanggal, $jatuhTempo, $bank): Invoice {
+                return DB::transaction(function () use ($orders, $by, $opsi, $tanggal, $jatuhTempo, $bank, $customerTagih, $multiCustomer): Invoice {
                     $invoice = Invoice::create([
                         'nomor' => $this->nomorUntuk($tanggal),
-                        'customer_id' => $orders->first()->customer_id,
+                        'customer_id' => $customerTagih,
                         'tanggal' => $tanggal->toDateString(),
                         'jatuh_tempo' => $jatuhTempo->toDateString(),
                         'status' => InvoiceStatus::Draft,
@@ -148,7 +160,7 @@ class InvoiceService
 
                     $urutan = 0;
                     foreach ($orders as $order) {
-                        foreach ($this->barisDariOrder($order) as $baris) {
+                        foreach ($this->barisDariOrder($order, $multiCustomer) as $baris) {
                             $invoice->items()->create($baris + ['urutan' => ++$urutan]);
                         }
                     }
@@ -187,17 +199,22 @@ class InvoiceService
     /**
      * Baris invoice dari order_items aktif (tidak dibatalkan; baris penyesuaian
      * koreksi total ikut agar Σ = Order::total()). Deskripsi otomatis =
-     * tanggal jadwal + nama lokasi/cabang.
+     * tanggal jadwal + nama lokasi/cabang. Invoice multi-customer: nama
+     * customer ikut ditulis agar tiap baris jelas milik cabang mana.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function barisDariOrder(Order $order): array
+    public function barisDariOrder(Order $order, bool $denganCustomer = false): array
     {
-        $order->loadMissing(['orderItems', 'customerAddress']);
+        $order->loadMissing(['orderItems', 'customerAddress', 'customer']);
+
+        $lokasi = trim((string) $order->customerAddress?->nama_lokasi);
+        $namaCustomer = $denganCustomer ? trim((string) $order->customer?->nama) : '';
 
         $deskripsi = collect([
             $order->tanggal_jadwal?->copy()->locale('id')->translatedFormat('j F Y'),
-            trim((string) $order->customerAddress?->nama_lokasi) ?: null,
+            $namaCustomer !== '' ? $namaCustomer : null,
+            $lokasi !== '' && mb_strtolower($lokasi) !== mb_strtolower($namaCustomer) ? $lokasi : null,
         ])->filter()->implode("\n");
 
         return $order->orderItems
