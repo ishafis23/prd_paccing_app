@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AbsensiController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\InfoController;
 use App\Http\Controllers\Api\V1\JadwalController;
 use App\Http\Controllers\Api\V1\KeuanganController;
 use App\Http\Controllers\Api\V1\LaporanController;
@@ -28,6 +29,9 @@ Route::prefix('v1')->group(function (): void {
 
         // Ulasan customer atas pekerjaan teknisi login (revisi 14 Nov 2026 poin 8)
         Route::get('/ulasan', [JadwalController::class, 'ulasan']);
+
+        // Info pembayaran (QRIS/rekening aktif) & kontak usaha
+        Route::get('/info/pembayaran', [InfoController::class, 'pembayaran']);
 
         // Administrasi (banner & penahan berangkat)
         Route::get('/administrasi', [KeuanganController::class, 'administrasi']);
