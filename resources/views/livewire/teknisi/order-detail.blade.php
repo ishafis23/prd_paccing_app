@@ -1159,10 +1159,30 @@
                             <div class="overflow-hidden rounded-xl ring-1 ring-gray-200">
                                 @if ($channel->jenis->value === 'qris')
                                     @if ($channel->gambar)
-                                        <div class="bg-white p-4 pb-0">
-                                            <img src="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}"
-                                                alt="Kode QR {{ $channel->nama }} untuk pembayaran"
-                                                class="mx-auto h-44 w-44 rounded-lg object-contain">
+                                        <div class="bg-white p-4 pb-0" x-data="{ buka: false, besar: false }" x-on:keydown.escape.window="buka = false; besar = false">
+                                            <button type="button" x-on:click="buka = true" class="relative mx-auto block" aria-label="Perbesar QRIS {{ $channel->nama }}">
+                                                <img src="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}"
+                                                    alt="Kode QR {{ $channel->nama }} untuk pembayaran"
+                                                    class="mx-auto h-44 w-44 rounded-lg object-contain">
+                                                <span class="absolute bottom-1 right-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Perbesar</span>
+                                            </button>
+                                            <template x-teleport="body">
+                                                <div x-show="buka" x-cloak x-transition.opacity class="fixed inset-0 z-[100] flex flex-col bg-black/90"
+                                                    x-on:click.self="buka = false; besar = false">
+                                                    <div class="flex items-center justify-between p-3 text-white">
+                                                        <p class="truncate text-sm font-bold">{{ $channel->nama }}</p>
+                                                        <button type="button" x-on:click="buka = false; besar = false" class="rounded-full bg-white/20 px-3 py-1 text-sm font-bold">Tutup</button>
+                                                    </div>
+                                                    <div class="flex-1 overflow-auto p-3" x-on:click.self="buka = false; besar = false">
+                                                        <img src="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}"
+                                                            alt="Kode QR {{ $channel->nama }} (diperbesar)"
+                                                            x-on:click="besar = ! besar"
+                                                            :class="besar ? 'w-[200%] max-w-none cursor-zoom-out' : 'mx-auto max-h-full w-full max-w-lg cursor-zoom-in'"
+                                                            class="rounded-lg bg-white object-contain p-2">
+                                                    </div>
+                                                    <p class="p-2 text-center text-xs text-white/70" x-text="besar ? 'Ketuk gambar untuk memperkecil' : 'Ketuk gambar untuk memperbesar'"></p>
+                                                </div>
+                                            </template>
                                         </div>
                                     @endif
                                     <div class="flex items-center gap-2 p-3 {{ $channel->gambar ? 'border-t border-gray-100' : '' }}">

@@ -179,9 +179,12 @@
                             @endif
                         </div>
                         @if ($channel->jenis === \App\Enums\PaymentChannelType::Qris && filled($channel->gambar))
-                            <img src="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}"
-                                 alt="QRIS {{ $channel->nama }}"
-                                 class="h-28 w-28 rounded object-contain border border-gray-200 bg-white shrink-0">
+                            <a href="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}" target="_blank" rel="noopener" class="shrink-0" title="Ketuk untuk memperbesar">
+                                <img src="{{ asset('storage/'.ltrim($channel->gambar, '/')) }}"
+                                     alt="QRIS {{ $channel->nama }}"
+                                     class="h-28 w-28 rounded object-contain border border-gray-200 bg-white">
+                                <span class="mt-1 block text-center text-[10px] text-blue-600">Perbesar</span>
+                            </a>
                         @endif
                     </div>
                 </div>
