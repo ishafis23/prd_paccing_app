@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function (): void {
 
         // Info pembayaran (QRIS/rekening aktif) & kontak usaha
         Route::get('/info/pembayaran', [InfoController::class, 'pembayaran']);
+        Route::get('/info', [InfoController::class, 'daftar']);
 
         // Administrasi (banner & penahan berangkat)
         Route::get('/administrasi', [KeuanganController::class, 'administrasi']);

@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\InfoAplikasi;
 use App\Models\PaymentChannel;
 use App\Models\ServiceCatalog;
 use App\Models\ServiceReminder;
@@ -20,6 +21,7 @@ use App\Policies\CustomerPolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\IncomePolicy;
 use App\Policies\OrderPolicy;
+use App\Policies\InfoAplikasiPolicy;
 use App\Policies\PaymentChannelPolicy;
 use App\Policies\PaymentPolicy;
 use App\Policies\ServiceCatalogPolicy;
@@ -41,6 +43,7 @@ class AuthServiceProvider extends ServiceProvider
         Order::class => OrderPolicy::class,
         Payment::class => PaymentPolicy::class,
         PaymentChannel::class => PaymentChannelPolicy::class,
+        InfoAplikasi::class => InfoAplikasiPolicy::class,
         StockItem::class => StockItemPolicy::class,
         StockMovement::class => StockMovementPolicy::class,
         ServiceReminder::class => ServiceReminderPolicy::class,

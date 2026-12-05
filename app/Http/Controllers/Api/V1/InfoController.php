@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\InfoAplikasi;
 use App\Models\PaymentChannel;
 use App\Services\BusinessInfoService;
 use Illuminate\Http\JsonResponse;
@@ -38,5 +39,21 @@ class InfoController extends Controller
                 'bank_atas_nama' => $info->bank_atas_nama,
             ],
         ]]);
+    }
+
+    /** Daftar info/pengumuman yang tayang (aktif & belum kedaluwarsa). */
+    public function daftar(): JsonResponse
+    {
+        $data = InfoAplikasi::query()->tayang()->terurut()->get()->map(fn (InfoAplikasi $i): array => [
+            'id' => $i->id,
+            'judul' => $i->judul,
+            'isi' => $i->isi,
+            'kategori' => $i->kategori->value,
+            'gambar_url' => $i->gambar ? asset('storage/'.ltrim($i->gambar, '/')) : null,
+            'berlaku_sampai' => $i->berlaku_sampai?->toDateString(),
+            'diperbarui' => $i->updated_at?->toIso8601String(),
+        ])->values();
+
+        return response()->json(['data' => $data]);
     }
 }
