@@ -17,7 +17,7 @@
 <body>
 <main>
     <h1>Akses web sedang ditutup</h1>
-    <p>{{ $pesan ?: ($bagian === 'teknisi' ? 'Silakan gunakan aplikasi PACCING di HP Android Anda.' : 'Silakan hubungi kami untuk informasi lebih lanjut.') }}</p>
+    <p>{{ $pesan ?: 'Silakan gunakan aplikasi PACCING di HP Android Anda.' }}</p>
     @auth
         <form method="POST" action="{{ route('logout') }}">
             @csrf

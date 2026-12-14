@@ -24,8 +24,6 @@ class KontrolAksesWeb extends Page
 
     public bool $teknisiBuka = true;
 
-    public bool $portalBuka = true;
-
     public string $pesan = '';
 
     public static function canAccess(): bool
@@ -40,7 +38,6 @@ class KontrolAksesWeb extends Page
         $setting = WebAccessSetting::aktif();
 
         $this->teknisiBuka = $setting->teknisi_buka;
-        $this->portalBuka = $setting->portal_buka;
         $this->pesan = (string) $setting->pesan;
     }
 
@@ -52,7 +49,6 @@ class KontrolAksesWeb extends Page
 
         WebAccessSetting::aktif()->fill([
             'teknisi_buka' => $this->teknisiBuka,
-            'portal_buka' => $this->portalBuka,
             'pesan' => trim($this->pesan) ?: null,
         ])->save();
 

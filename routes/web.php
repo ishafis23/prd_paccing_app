@@ -38,7 +38,7 @@ use App\Livewire\Teknisi\SetoranTunai;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// 'web.akses:*' = bagian web yang bisa ditutup Owner lewat menu Akses Web.
+// 'web.akses:teknisi' = bagian web yang bisa ditutup Owner lewat menu Akses Web.
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 // Program mitra teknisi (dev-plan/mitra/00 Fase 1): info publik + formulir pendaftaran.
@@ -109,7 +109,7 @@ Route::get('/surat-jalan/{order}/{token}', [SuratJalanController::class, 'show']
 
 // Portal Customer (dev-plan/12 §3.6) — guard 'customer' terpisah dari
 // admin/teknisi, 1 akun login per customer (keputusan 13 Sept).
-Route::get('/portal/login', PortalLogin::class)->middleware('web.akses:portal')->name('portal.login');
+Route::get('/portal/login', PortalLogin::class)->name('portal.login');
 
 Route::post('/portal/logout', function () {
     Auth::guard('customer')->logout();
@@ -121,7 +121,7 @@ Route::post('/portal/logout', function () {
 
 // Portal Corporate Customer (dev-plan/22) — hanya customer jenis `company`
 // yang aktif (middleware portal.aktif). 1 akun per customer (Plan A).
-Route::middleware(['web.akses:portal', 'auth:customer', 'portal.aktif'])->prefix('portal')->group(function () {
+Route::middleware(['auth:customer', 'portal.aktif'])->prefix('portal')->group(function () {
     Route::get('/', PortalDashboard::class)->name('portal.dashboard');
     Route::get('/pekerjaan', PortalPekerjaan::class)->name('portal.pekerjaan');
     Route::get('/pekerjaan/{order}', PortalPekerjaanDetail::class)->name('portal.pekerjaan.detail');

@@ -37,12 +37,11 @@ class KontrolAksesWebTest extends TestCase
         $this->actingAs($this->user(RoleName::Owner));
         Livewire::test(KontrolAksesWeb::class)
             ->set('teknisiBuka', false)
-            ->set('portalBuka', false)
             ->call('simpan')
             ->assertHasNoErrors();
 
         $this->actingAs($teknisi)->get('/teknisi')->assertStatus(503)->assertSee('aplikasi PACCING');
-        $this->get('/portal/login')->assertStatus(503);
+        $this->get('/portal/login')->assertOk();
         $this->get('/')->assertOk();
         $this->get('/mitra/daftar')->assertOk();
 
@@ -52,7 +51,7 @@ class KontrolAksesWebTest extends TestCase
         $this->get('/admin/login')->assertOk();
     }
 
-    public function test_menutup_satu_bagian_tidak_mengganggu_yang_lain(): void
+    public function test_menutup_web_teknisi_tidak_mengganggu_halaman_lain(): void
     {
         WebAccessSetting::create(['teknisi_buka' => false]);
 

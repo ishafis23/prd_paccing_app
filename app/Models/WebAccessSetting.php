@@ -4,21 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Saklar buka/tutup akses web per bagian — baris tunggal. */
+/** Saklar buka/tutup web teknisi — baris tunggal. */
 class WebAccessSetting extends Model
 {
-    public const BAGIAN = ['teknisi', 'portal'];
+    protected $fillable = ['teknisi_buka', 'pesan'];
 
-    protected $fillable = ['teknisi_buka', 'portal_buka', 'pesan'];
-
-    protected $attributes = ['teknisi_buka' => true, 'portal_buka' => true];
+    protected $attributes = ['teknisi_buka' => true];
 
     protected function casts(): array
     {
-        return ['teknisi_buka' => 'boolean', 'portal_buka' => 'boolean'];
+        return ['teknisi_buka' => 'boolean'];
     }
 
-    /** Pengaturan yang berlaku; belum pernah disimpan = semua terbuka. */
+    /** Pengaturan yang berlaku; belum pernah disimpan = terbuka. */
     public static function aktif(): self
     {
         return static::query()->first() ?? new static;
