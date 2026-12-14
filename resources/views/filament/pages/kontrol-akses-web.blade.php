@@ -2,15 +2,14 @@
     <form wire:submit="simpan" class="space-y-5">
         <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900">
             <p class="text-sm text-gray-600 dark:text-gray-300">
-                Centang = web bisa diakses. Hilangkan centang untuk menutup. Aplikasi Android, panel admin,
-                serta link resi/invoice/surat jalan yang sudah dikirim ke customer <b>tetap bisa dibuka</b>.
+                Centang = web bisa diakses. Hilangkan centang untuk menutup. Beranda, pendaftaran mitra,
+                aplikasi Android, panel admin, serta link resi/invoice/surat jalan yang sudah dikirim ke customer <b>tetap bisa dibuka</b>.
             </p>
 
             <div class="mt-4 space-y-4">
                 @foreach ([
-                    'teknisiBuka' => ['Web Teknisi', 'Halaman /teknisi di browser. Tutup agar teknisi hanya memakai APK.'],
+                    'teknisiBuka' => ['Web Teknisi', 'Halaman login (/login) dan /teknisi di browser. Tutup agar teknisi hanya memakai APK.'],
                     'portalBuka' => ['Portal Customer Corporate', 'Halaman /portal, termasuk loginnya.'],
-                    'publikBuka' => ['Beranda & Pendaftaran Mitra', 'Halaman depan dan /mitra.'],
                 ] as $model => [$label, $keterangan])
                     <label class="flex items-start gap-3">
                         <x-filament::input.checkbox wire:model="{{ $model }}" class="mt-1" />

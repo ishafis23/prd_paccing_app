@@ -39,16 +39,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // 'web.akses:*' = bagian web yang bisa ditutup Owner lewat menu Akses Web.
-Route::get('/', [LandingController::class, 'index'])->middleware('web.akses:publik')->name('landing');
+Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 // Program mitra teknisi (dev-plan/mitra/00 Fase 1): info publik + formulir pendaftaran.
-Route::get('/mitra', [MitraController::class, 'landing'])->middleware('web.akses:publik')->name('mitra.landing');
-Route::get('/mitra/daftar', MitraDaftar::class)->middleware('web.akses:publik')->name('mitra.daftar');
+Route::get('/mitra', [MitraController::class, 'landing'])->name('mitra.landing');
+Route::get('/mitra/daftar', MitraDaftar::class)->name('mitra.daftar');
 Route::get('/berkas-mitra/{mitra}/{jenis}/{index?}', [MitraController::class, 'berkas'])
     ->middleware('auth')->whereIn('jenis', ['ktp', 'selfie', 'stnk', 'alat'])->whereNumber('index')
     ->name('mitra.berkas');
 
-Route::get('/login', Login::class)->middleware('guest')->name('login');
+Route::get('/login', Login::class)->middleware(['guest', 'web.akses:teknisi'])->name('login');
 
 Route::post('/logout', function () {
     Auth::logout();

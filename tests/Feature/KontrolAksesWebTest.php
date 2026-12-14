@@ -38,22 +38,25 @@ class KontrolAksesWebTest extends TestCase
         Livewire::test(KontrolAksesWeb::class)
             ->set('teknisiBuka', false)
             ->set('portalBuka', false)
-            ->set('publikBuka', false)
             ->call('simpan')
             ->assertHasNoErrors();
 
         $this->actingAs($teknisi)->get('/teknisi')->assertStatus(503)->assertSee('aplikasi PACCING');
         $this->get('/portal/login')->assertStatus(503);
-        $this->get('/')->assertStatus(503);
-        $this->get('/mitra/daftar')->assertStatus(503);
-        $this->get('/login')->assertStatus(302); // login tetap jalan (sudah masuk → dialihkan)
+        $this->get('/')->assertOk();
+        $this->get('/mitra/daftar')->assertOk();
+
+        auth()->logout();
+        $this->flushSession();
+        $this->get('/login')->assertStatus(503)->assertSee('Masuk sebagai admin');
+        $this->get('/admin/login')->assertOk();
     }
 
     public function test_menutup_satu_bagian_tidak_mengganggu_yang_lain(): void
     {
         WebAccessSetting::create(['teknisi_buka' => false]);
 
-        $this->get('/')->assertOk();
+        $this->get('/login')->assertStatus(503);
         $this->get('/portal/login')->assertOk();
     }
 

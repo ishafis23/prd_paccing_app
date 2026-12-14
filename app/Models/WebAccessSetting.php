@@ -7,15 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 /** Saklar buka/tutup akses web per bagian — baris tunggal. */
 class WebAccessSetting extends Model
 {
-    public const BAGIAN = ['teknisi', 'portal', 'publik'];
+    public const BAGIAN = ['teknisi', 'portal'];
 
-    protected $fillable = ['teknisi_buka', 'portal_buka', 'publik_buka', 'pesan'];
+    protected $fillable = ['teknisi_buka', 'portal_buka', 'pesan'];
 
-    protected $attributes = ['teknisi_buka' => true, 'portal_buka' => true, 'publik_buka' => true];
+    protected $attributes = ['teknisi_buka' => true, 'portal_buka' => true];
 
     protected function casts(): array
     {
-        return ['teknisi_buka' => 'boolean', 'portal_buka' => 'boolean', 'publik_buka' => 'boolean'];
+        return ['teknisi_buka' => 'boolean', 'portal_buka' => 'boolean'];
     }
 
     /** Pengaturan yang berlaku; belum pernah disimpan = semua terbuka. */

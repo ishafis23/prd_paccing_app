@@ -34,7 +34,8 @@ php artisan optimize:clear
 
 echo "== [5/6] Bangun ulang cache produksi =="
 php artisan config:cache
-php artisan route:cache
+# JANGAN route:cache: di hosting subfolder (.../public/) halaman depan jadi error
+# "GET method is not supported for route /" (route cache Laravel membuang slash akhir).
 php artisan view:cache
 
 echo "== [6/6] Restart queue worker (bila dipakai) =="
