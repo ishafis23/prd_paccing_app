@@ -25,7 +25,7 @@ class ManajemenPengeluaranTeknisi extends Component
 
     public string $filterKategori = '';
 
-    public string $filterStatus = 'pending';
+    public string $filterStatus = '';
 
     // Tampilan: 'daftar' (tabel + tab status) atau 'rekap' (rekap per kategori)
     public string $tampilan = 'daftar';
@@ -38,10 +38,14 @@ class ManajemenPengeluaranTeknisi extends Component
     #[Validate('nullable|string|max:500')]
     public string $approvalCatatan = '';
 
-    // Form "tambah manual" — admin mencatatkan pengeluaran atas nama teknisi
-    // tertentu (mis. kasbon/uang jalan yg dibayar di muka), langsung approved
-    // karena admin sendiri yg mencatat (bukan klaim teknisi yg perlu diverifikasi).
+    // Form "tambah manual" (juga dipakai untuk revisi) — admin mencatatkan
+    // pengeluaran atas nama teknisi tertentu (mis. kasbon/uang jalan yg dibayar
+    // di muka). Catatan teknisi sendiri juga langsung approved (13 Des 2026);
+    // admin cukup Tolak atau Revisi bila ada yang salah.
     public bool $showTambah = false;
+
+    /** Id pengeluaran yang sedang direvisi admin; null = tambah manual baru. */
+    public ?int $revisiId = null;
 
     #[Validate('required|exists:users,id')]
     public ?int $formTeknisiId = null;
@@ -189,7 +193,7 @@ class ManajemenPengeluaranTeknisi extends Component
     }
 
     /**
-     * Buka modal tolak (alasan wajib). Pending dan yang sudah disetujui bisa ditolak.
+     * Buka modal tolak (alasan wajib).
      */
     public function openApproval(TeknisiExpense $expense): void
     {
@@ -248,8 +252,7 @@ class ManajemenPengeluaranTeknisi extends Component
     }
 
     /**
-     * Setujui langsung tanpa modal. Pending dan yang sebelumnya ditolak
-     * (salah klik) bisa disetujui.
+     * Kembalikan jadi Disetujui: untuk yang ditolak karena salah klik.
      */
     public function quickApprove(TeknisiExpense $expense): void
     {
@@ -297,7 +300,8 @@ class ManajemenPengeluaranTeknisi extends Component
     {
         $this->authorizeAcc();
 
-        $this->reset(['formTeknisiId', 'formKategori', 'formKeterangan']);
+        $this->reset(['revisiId', 'formTeknisiId', 'formKategori', 'formKeterangan']);
+        $this->resetValidation();
         $this->formTanggal = today()->format('Y-m-d');
         $this->formQty = 1;
         $this->formHarga = 0;
@@ -305,9 +309,28 @@ class ManajemenPengeluaranTeknisi extends Component
         $this->showTambah = true;
     }
 
+    /** Buka form berisi data pengeluaran yang akan diperbaiki admin. */
+    public function bukaRevisi(TeknisiExpense $expense): void
+    {
+        $this->authorizeAcc();
+        $this->resetValidation();
+
+        $this->revisiId = $expense->id;
+        $this->formTeknisiId = $expense->teknisi_id;
+        $this->formTanggal = $expense->tanggal_input->format('Y-m-d');
+        $this->formKategori = $expense->kategori;
+        // Data lama tanpa qty/harga: anggap 1 x nominal.
+        $this->formQty = $expense->qty ?: 1;
+        $this->formHarga = $expense->harga ?: (int) $expense->nominal;
+        $this->formNominal = (int) $expense->nominal;
+        $this->formKeterangan = (string) $expense->keterangan;
+        $this->showTambah = true;
+    }
+
     public function tutupTambah(): void
     {
         $this->showTambah = false;
+        $this->revisiId = null;
     }
 
     /**
@@ -329,7 +352,7 @@ class ManajemenPengeluaranTeknisi extends Component
             'formKeterangan' => 'nullable|string|max:255',
         ]);
 
-        TeknisiExpense::create([
+        $data = [
             'teknisi_id' => $this->formTeknisiId,
             'tanggal_input' => $this->formTanggal,
             'kategori' => $this->formKategori,
@@ -339,9 +362,18 @@ class ManajemenPengeluaranTeknisi extends Component
             'keterangan' => $this->formKeterangan,
             'status' => 'approved',
             'approved_by' => auth()->id(),
-        ]);
+        ];
 
-        session()->flash('status', 'Pengeluaran manual berhasil dicatat.');
+        if ($this->revisiId !== null) {
+            $expense = TeknisiExpense::findOrFail($this->revisiId);
+            $data['catatan_approval'] = 'Direvisi admin (sebelumnya '.$this->formatRupiah((int) $expense->nominal).').';
+            $expense->update($data);
+            session()->flash('status', 'Pengeluaran berhasil direvisi.');
+        } else {
+            TeknisiExpense::create($data);
+            session()->flash('status', 'Pengeluaran manual berhasil dicatat.');
+        }
+
         $this->tutupTambah();
     }
 

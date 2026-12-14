@@ -213,9 +213,7 @@ class LaporanPengeluaran extends Component
     /**
      * Submit pengeluaran baru / perubahan pengeluaran sendiri.
      *
-     * Perubahan tanggal/kategori/qty/harga/nominal pada yang sudah diputuskan
-     * admin (disetujui/ditolak) mengembalikannya ke Menunggu; ubah partner,
-     * keterangan, atau order saja tidak mengubah status.
+     * Tidak menunggu acc admin: langsung tercatat Disetujui (13 Des 2026).
      */
     public function submitPengeluaran(): void
     {
@@ -251,9 +249,9 @@ class LaporanPengeluaran extends Component
             if ($this->editId !== null) {
                 $e = TeknisiExpense::query()->where('teknisi_id', auth()->id())->findOrFail($this->editId);
                 $fotoLama = isset($data['foto_path']) ? $e->foto_path : null;
-                $hasil = $service->ubah(auth()->user(), $e, $data);
+                $service->ubah(auth()->user(), $e, $data);
                 app(FotoBuktiService::class)->hapusFile($fotoLama);
-                session()->flash('status', 'Pengeluaran berhasil diubah.'.($hasil['perlu_acc_ulang'] ? ' Menunggu persetujuan ulang admin.' : ''));
+                session()->flash('status', 'Pengeluaran berhasil diubah.');
             } else {
                 $service->catat(auth()->user(), $data);
                 session()->flash('status', 'Pengeluaran berhasil dicatat.');
@@ -268,7 +266,7 @@ class LaporanPengeluaran extends Component
     }
 
     /**
-     * Delete pengeluaran (hanya jika pending)
+     * Delete pengeluaran (selama belum diperiksa admin)
      */
     public function deletePengeluaran(TeknisiExpense $expense): void
     {

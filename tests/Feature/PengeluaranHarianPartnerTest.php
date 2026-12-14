@@ -145,5 +145,5 @@ it('ubah nominal pada pengeluaran disetujui mengembalikannya ke menunggu; bukan 
         ->call('submitPengeluaran')->assertHasNoErrors();
 
     $e->refresh();
-    expect((int) $e->nominal)->toBe(32000)->and($e->status)->toBe('pending')->and($e->approved_by)->toBeNull();
+    expect((int) $e->nominal)->toBe(32000)->and($e->status)->toBe('approved')->and($e->approved_by)->toBeNull();
 });

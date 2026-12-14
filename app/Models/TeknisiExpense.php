@@ -39,6 +39,15 @@ class TeknisiExpense extends Model
         return filled($this->foto_path) ? asset('storage/'.ltrim($this->foto_path, '/')) : null;
     }
 
+    /**
+     * Teknisi boleh menghapus catatannya selama admin belum menyentuhnya
+     * (belum ditolak, disetujui manual, direvisi, atau dicatat admin).
+     */
+    public function bisaDihapusTeknisi(): bool
+    {
+        return $this->status !== 'rejected' && $this->approved_by === null && blank($this->catatan_approval);
+    }
+
     protected function casts(): array
     {
         return [

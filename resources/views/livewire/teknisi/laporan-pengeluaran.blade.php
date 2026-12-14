@@ -191,30 +191,21 @@
     @endif
 
     {{-- Summary Cards --}}
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {{-- Hari ini - Pending --}}
+    <div class="grid grid-cols-3 gap-3">
         <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Hari Ini (Pending)</p>
-            <p class="mt-1 text-lg font-bold text-yellow-600">{{ $this->formatRupiah($this->summaryHariIni['total_pending']) }}</p>
+            <p class="text-xs font-medium text-gray-500">Hari Ini</p>
+            <p class="mt-1 text-lg font-bold text-green-600">{{ $this->formatRupiah($this->summaryHariIni['total']) }}</p>
             <p class="mt-0.5 text-xs text-gray-400">{{ $this->summaryHariIni['total_items'] ?? 0 }} item</p>
         </div>
 
-        {{-- Hari ini - Approved --}}
         <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Hari Ini (Disetujui)</p>
-            <p class="mt-1 text-lg font-bold text-green-600">{{ $this->formatRupiah($this->summaryHariIni['total_approved']) }}</p>
+            <p class="text-xs font-medium text-gray-500">Bulan Ini</p>
+            <p class="mt-1 text-lg font-bold text-green-600">{{ $this->formatRupiah($this->summaryBulanIni['total']) }}</p>
         </div>
 
-        {{-- Bulan ini - Pending --}}
         <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Bulan Ini (Pending)</p>
-            <p class="mt-1 text-lg font-bold text-yellow-600">{{ $this->formatRupiah($this->summaryBulanIni['total_pending']) }}</p>
-        </div>
-
-        {{-- Bulan ini - Approved --}}
-        <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Bulan Ini (Disetujui)</p>
-            <p class="mt-1 text-lg font-bold text-green-600">{{ $this->formatRupiah($this->summaryBulanIni['total_approved']) }}</p>
+            <p class="text-xs font-medium text-gray-500">Ditolak (Bulan Ini)</p>
+            <p class="mt-1 text-lg font-bold text-red-600">{{ $this->formatRupiah($this->summaryBulanIni['total_rejected']) }}</p>
         </div>
     </div>
 
@@ -266,7 +257,6 @@
                 <label class="block text-xs font-medium text-gray-600">Status</label>
                 <select wire:model.live="filterStatus" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1 text-xs">
                     <option value="">Semua</option>
-                    <option value="pending">Menunggu</option>
                     <option value="approved">Disetujui</option>
                     <option value="rejected">Ditolak</option>
                 </select>
@@ -354,6 +344,9 @@
                             <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold {{ $colorMap[$badge['color']] ?? 'bg-gray-100 text-gray-700' }}">
                                 {{ $badge['label'] }}
                             </span>
+                            @if ($expense->status === 'rejected' && $expense->catatan_approval)
+                                <p class="max-w-[10rem] text-right text-[11px] text-red-500">{{ $expense->catatan_approval }}</p>
+                            @endif
 
                             {{-- Actions --}}
                             @if ($expense->teknisi_id === auth()->id())
@@ -365,7 +358,7 @@
                                 </button>
                             @endif
 
-                            @if ($expense->status === 'pending' && $expense->teknisi_id === auth()->id())
+                            @if ($expense->bisaDihapusTeknisi() && $expense->teknisi_id === auth()->id())
                                 <button
                                     type="button"
                                     wire:click="deletePengeluaran({{ $expense->id }})"

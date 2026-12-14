@@ -38,11 +38,12 @@ use App\Livewire\Teknisi\SetoranTunai;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [LandingController::class, 'index'])->name('landing');
+// 'web.akses:*' = bagian web yang bisa ditutup Owner lewat menu Akses Web.
+Route::get('/', [LandingController::class, 'index'])->middleware('web.akses:publik')->name('landing');
 
 // Program mitra teknisi (dev-plan/mitra/00 Fase 1): info publik + formulir pendaftaran.
-Route::get('/mitra', [MitraController::class, 'landing'])->name('mitra.landing');
-Route::get('/mitra/daftar', MitraDaftar::class)->name('mitra.daftar');
+Route::get('/mitra', [MitraController::class, 'landing'])->middleware('web.akses:publik')->name('mitra.landing');
+Route::get('/mitra/daftar', MitraDaftar::class)->middleware('web.akses:publik')->name('mitra.daftar');
 Route::get('/berkas-mitra/{mitra}/{jenis}/{index?}', [MitraController::class, 'berkas'])
     ->middleware('auth')->whereIn('jenis', ['ktp', 'selfie', 'stnk', 'alat'])->whereNumber('index')
     ->name('mitra.berkas');
@@ -57,7 +58,7 @@ Route::post('/logout', function () {
     return redirect()->route('login');
 })->middleware('auth')->name('logout');
 
-Route::middleware(['auth', 'role:teknisi', 'user.aktif'])->prefix('teknisi')->group(function () {
+Route::middleware(['auth', 'role:teknisi', 'user.aktif', 'web.akses:teknisi'])->prefix('teknisi')->group(function () {
     Route::get('/', JadwalHariIni::class)->name('teknisi.jadwal');
     Route::get('/order/{order}', OrderDetail::class)->name('teknisi.order');
     // dev-plan/15: {kode?} opsional — dari scan QR (absen datang) atau
@@ -108,7 +109,7 @@ Route::get('/surat-jalan/{order}/{token}', [SuratJalanController::class, 'show']
 
 // Portal Customer (dev-plan/12 §3.6) — guard 'customer' terpisah dari
 // admin/teknisi, 1 akun login per customer (keputusan 13 Sept).
-Route::get('/portal/login', PortalLogin::class)->name('portal.login');
+Route::get('/portal/login', PortalLogin::class)->middleware('web.akses:portal')->name('portal.login');
 
 Route::post('/portal/logout', function () {
     Auth::guard('customer')->logout();
@@ -120,7 +121,7 @@ Route::post('/portal/logout', function () {
 
 // Portal Corporate Customer (dev-plan/22) — hanya customer jenis `company`
 // yang aktif (middleware portal.aktif). 1 akun per customer (Plan A).
-Route::middleware(['auth:customer', 'portal.aktif'])->prefix('portal')->group(function () {
+Route::middleware(['web.akses:portal', 'auth:customer', 'portal.aktif'])->prefix('portal')->group(function () {
     Route::get('/', PortalDashboard::class)->name('portal.dashboard');
     Route::get('/pekerjaan', PortalPekerjaan::class)->name('portal.pekerjaan');
     Route::get('/pekerjaan/{order}', PortalPekerjaanDetail::class)->name('portal.pekerjaan.detail');

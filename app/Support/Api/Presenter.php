@@ -352,7 +352,7 @@ class Presenter
             'dicatat_oleh' => $e->teknisi ? ['id' => $e->teknisi->id, 'name' => $e->teknisi->name] : null,
             'sebagai_partner' => (int) $e->partner_id === $userId && (int) $e->teknisi_id !== $userId,
             'bisa_ubah' => (int) $e->teknisi_id === $userId,
-            'bisa_hapus' => (int) $e->teknisi_id === $userId && $e->status === 'pending',
+            'bisa_hapus' => (int) $e->teknisi_id === $userId && $e->bisaDihapusTeknisi(),
         ];
     }
 

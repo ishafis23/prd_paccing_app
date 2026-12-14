@@ -25,7 +25,7 @@ class TeknisExpenseController extends Controller
 
         try {
             $validated['teknisi_id'] = auth()->id();
-            $validated['status'] = 'pending';
+            $validated['status'] = 'approved';
 
             // Store bukti file if provided
             if ($request->hasFile('bukti_file')) {
@@ -127,10 +127,10 @@ class TeknisExpenseController extends Controller
             ], 403);
         }
 
-        if ($expense->status !== 'pending') {
+        if (! $expense->bisaDihapusTeknisi()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya pengeluaran pending yang bisa diubah',
+                'message' => 'Pengeluaran yang sudah diperiksa admin tidak bisa diubah',
             ], 422);
         }
 
@@ -168,10 +168,10 @@ class TeknisExpenseController extends Controller
             ], 403);
         }
 
-        if ($expense->status !== 'pending') {
+        if (! $expense->bisaDihapusTeknisi()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya pengeluaran pending yang bisa dihapus',
+                'message' => 'Pengeluaran yang sudah diperiksa admin tidak bisa dihapus',
             ], 422);
         }
 
@@ -203,10 +203,10 @@ class TeknisExpenseController extends Controller
             ], 403);
         }
 
-        if ($expense->status !== 'pending') {
+        if ($expense->status === 'approved' && $expense->approved_by !== null) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya pengeluaran pending yang bisa di-approve',
+                'message' => 'Pengeluaran sudah disetujui',
             ], 422);
         }
 
@@ -254,10 +254,10 @@ class TeknisExpenseController extends Controller
             ], 403);
         }
 
-        if ($expense->status !== 'pending') {
+        if ($expense->status === 'rejected') {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya pengeluaran pending yang bisa di-reject',
+                'message' => 'Pengeluaran sudah ditolak',
             ], 422);
         }
 

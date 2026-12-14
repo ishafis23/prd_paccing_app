@@ -113,10 +113,10 @@ class PengeluaranController extends Controller
             $data += app(FotoBuktiService::class)->simpan($request->file('foto'), $expense->id);
         }
 
-        $hasil = $this->service->ubah($user, $expense, $data);
+        $expense = $this->service->ubah($user, $expense, $data);
         app(FotoBuktiService::class)->hapusFile($fotoLama);
 
-        return response()->json(['data' => Presenter::pengeluaran($hasil['expense'], $user->id) + ['perlu_acc_ulang' => $hasil['perlu_acc_ulang']]]);
+        return response()->json(['data' => Presenter::pengeluaran($expense, $user->id) + ['perlu_acc_ulang' => false]]);
     }
 
     public function destroy(Request $request, int $id): JsonResponse

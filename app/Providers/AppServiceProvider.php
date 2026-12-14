@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Akses web yang ditutup Owner juga berlaku untuk aksi dari halaman
+        // yang sudah terlanjur terbuka (request /livewire/update).
+        \Livewire\Livewire::addPersistentMiddleware([\App\Http\Middleware\CekAksesWeb::class]);
+
         // API mobile: batasi percobaan login per email+IP, dan aksi tulis berat per token.
         \Illuminate\Support\Facades\RateLimiter::for('api-login', fn (\Illuminate\Http\Request $r) => \Illuminate\Cache\RateLimiting\Limit::perMinute(5)
             ->by(mb_strtolower((string) $r->input('email')).'|'.$r->ip()));

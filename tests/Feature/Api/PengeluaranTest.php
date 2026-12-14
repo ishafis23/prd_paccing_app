@@ -21,7 +21,7 @@ it('catat, ubah, hapus pengeluaran sendiri', function () {
     Sanctum::actingAs($a);
 
     $id = $this->postJson('/api/v1/pengeluaran', ($this->body)(['keterangan' => 'Bensin']))
-        ->assertCreated()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.nominal', 20000)->json('data.id');
+        ->assertCreated()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.nominal', 20000)->json('data.id');
 
     $this->putJson("/api/v1/pengeluaran/{$id}", ($this->body)(['harga' => 25000, 'nominal' => 25000]))
         ->assertOk()->assertJsonPath('data.nominal', 25000)->assertJsonPath('data.perlu_acc_ulang', false);
@@ -46,23 +46,24 @@ it('partner: dicatat satu orang, terlihat partner, tidak bisa diubah/dihapus par
     $this->deleteJson("/api/v1/pengeluaran/{$id}")->assertStatus(404);
 });
 
-it('ubah nominal pada yang disetujui mengembalikan ke menunggu; ubah partner saja tidak', function () {
+it('ubah nominal tetap disetujui; yang sudah diperiksa admin diberi catatan & tidak bisa dihapus', function () {
     $a = ($this->mk)();
     $b = ($this->mk)();
     Sanctum::actingAs($a);
-    $e = TeknisiExpense::create(($this->body)() + ['teknisi_id' => $a->id, 'status' => 'approved']);
+    $e = TeknisiExpense::create(($this->body)() + ['teknisi_id' => $a->id, 'status' => 'rejected', 'approved_by' => $b->id, 'catatan_approval' => 'Nota salah']);
 
     $this->putJson("/api/v1/pengeluaran/{$e->id}", ($this->body)(['partner_id' => $b->id]))
-        ->assertOk()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.perlu_acc_ulang', false);
+        ->assertOk()->assertJsonPath('data.status', 'rejected');
 
     $this->putJson("/api/v1/pengeluaran/{$e->id}", ($this->body)(['partner_id' => $b->id, 'harga' => 30000, 'nominal' => 30000]))
-        ->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.perlu_acc_ulang', true);
+        ->assertOk()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.bisa_hapus', false)
+        ->assertJsonPath('data.catatan_approval', 'Diubah teknisi setelah ditolak: Nota salah');
 });
 
-it('pengeluaran disetujui tidak bisa dihapus; validasi nominal & tanggal', function () {
+it('pengeluaran yang sudah diperiksa admin tidak bisa dihapus; validasi nominal & tanggal', function () {
     $a = ($this->mk)();
     Sanctum::actingAs($a);
-    $e = TeknisiExpense::create(($this->body)() + ['teknisi_id' => $a->id, 'status' => 'approved']);
+    $e = TeknisiExpense::create(($this->body)() + ['teknisi_id' => $a->id, 'status' => 'approved', 'approved_by' => $a->id]);
 
     $this->deleteJson("/api/v1/pengeluaran/{$e->id}")->assertStatus(422)->assertJsonPath('code', 'aturan_bisnis');
     $this->postJson('/api/v1/pengeluaran', ($this->body)(['nominal' => 500]))->assertStatus(422);
@@ -120,4 +121,20 @@ it('kirim ulang dengan client_uuid yang sama tidak menggandakan pengeluaran', fu
     $a->assertCreated();
     $b->assertOk()->assertJsonPath('data.id', $a->json('data.id'));
     expect(TeknisiExpense::where('client_uuid', $uuid)->count())->toBe(1);
+});
+
+it('admin bisa merevisi dan menolak pengeluaran yang otomatis disetujui', function () {
+    $a = ($this->mk)();
+    $admin = App\Models\User::factory()->create();
+    $admin->assignRole('admin');
+    $e = app(App\Services\TeknisiExpenseService::class)->catat($a, ($this->body)());
+    expect($e->status)->toBe('approved')->and($e->approved_by)->toBeNull();
+
+    Livewire\Livewire::actingAs($admin)->test(App\Livewire\Admin\ManajemenPengeluaranTeknisi::class)
+        ->call('bukaRevisi', $e->id)->assertSet('formNominal', 20000)
+        ->set('formHarga', 15000)->call('simpanManual')->assertHasNoErrors()
+        ->call('openApproval', $e->id)->set('approvalCatatan', 'Salah input')->call('submitApproval')->assertHasNoErrors();
+
+    $e->refresh();
+    expect((int) $e->nominal)->toBe(15000)->and($e->status)->toBe('rejected')->and(TeknisiExpense::count())->toBe(1);
 });

@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -80,24 +81,25 @@ class TeknisiExpenseService
     }
 
     /**
-     * Catat pengeluaran baru (status Menunggu).
+     * Catat pengeluaran baru. Langsung Disetujui (keputusan client 13 Des 2026):
+     * teknisi tidak menunggu admin; admin menolak/merevisi bila ada yang salah.
+     * `approved_by` kosong = disetujui otomatis.
      *
      * @param  array<string, mixed>  $data hasil validasi()
      */
     public function catat(User $teknisi, array $data): TeknisiExpense
     {
-        return TeknisiExpense::create($data + ['teknisi_id' => $teknisi->id, 'status' => 'pending']);
+        return TeknisiExpense::create($data + ['teknisi_id' => $teknisi->id, 'status' => 'approved']);
     }
 
     /**
-     * Ubah pengeluaran milik pencatat. Ubah tanggal/kategori/qty/harga/nominal
-     * pada yang sudah Disetujui/Ditolak → kembali Menunggu; ubah partner,
-     * keterangan, atau order saja → status tetap.
+     * Ubah pengeluaran milik pencatat; hasilnya tetap Disetujui. Bila tanggal/
+     * kategori/uang diubah pada entri yang sudah diperiksa admin (ditolak,
+     * disetujui manual, dsb.), diberi catatan supaya admin bisa memeriksa ulang.
      *
      * @param  array<string, mixed>  $data hasil validasi()
-     * @return array{expense: TeknisiExpense, perlu_acc_ulang: bool}
      */
-    public function ubah(User $teknisi, TeknisiExpense $expense, array $data): array
+    public function ubah(User $teknisi, TeknisiExpense $expense, array $data): TeknisiExpense
     {
         if ((int) $expense->teknisi_id !== (int) $teknisi->id) {
             throw new BusinessRuleException('Hanya pencatat yang bisa mengubah pengeluaran ini.');
@@ -109,26 +111,30 @@ class TeknisiExpenseService
             || (int) $expense->harga !== (int) $data['harga']
             || (int) $expense->nominal !== (int) $data['nominal'];
 
-        $kembaliMenunggu = $uangBerubah && $expense->status !== 'pending';
-
-        if ($kembaliMenunggu) {
-            $data += ['status' => 'pending', 'approved_by' => null, 'catatan_approval' => null];
+        if ($uangBerubah && ! $expense->bisaDihapusTeknisi()) {
+            $data += [
+                'status' => 'approved',
+                'approved_by' => null,
+                'catatan_approval' => $expense->status === 'rejected'
+                    ? Str::limit('Diubah teknisi setelah ditolak: '.$expense->catatan_approval, 250)
+                    : 'Diubah teknisi setelah diperiksa admin.',
+            ];
         }
 
         $expense->update($data);
 
-        return ['expense' => $expense->fresh(['partner', 'teknisi', 'order.customer']), 'perlu_acc_ulang' => $kembaliMenunggu];
+        return $expense->fresh(['partner', 'teknisi', 'order.customer']);
     }
 
-    /** Hapus pengeluaran: hanya pencatat & status Menunggu. */
+    /** Hapus pengeluaran: hanya pencatat & belum disentuh admin. */
     public function hapus(User $teknisi, TeknisiExpense $expense): void
     {
         if ((int) $expense->teknisi_id !== (int) $teknisi->id) {
             throw new BusinessRuleException('Hanya pencatat yang bisa menghapus pengeluaran ini.');
         }
 
-        if ($expense->status !== 'pending') {
-            throw new BusinessRuleException('Hanya pengeluaran pending yang bisa dihapus.');
+        if (! $expense->bisaDihapusTeknisi()) {
+            throw new BusinessRuleException('Pengeluaran yang sudah diperiksa admin tidak bisa dihapus.');
         }
 
         $foto = $expense->foto_path;

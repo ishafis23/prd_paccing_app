@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\BusinessRuleException;
+use App\Http\Middleware\CekAksesWeb;
 use App\Http\Middleware\CekVersiApp;
 use App\Http\Middleware\EnsureUserAktif;
 use App\Http\Middleware\PastikanTeknisiAktif;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.aktif' => PortalAktif::class,
             'api.versi' => CekVersiApp::class,
             'api.teknisi' => PastikanTeknisiAktif::class,
+            'web.akses' => CekAksesWeb::class,
         ]);
 
         // Cek versi app dijalankan paling awal (sebelum autentikasi) untuk semua /api/*.

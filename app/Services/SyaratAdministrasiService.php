@@ -17,7 +17,7 @@ use App\Models\User;
  * - Menutup order tetap urusan teknisi di lokasi (keputusan B32 tidak diubah):
  *   tutupOrder() TIDAK memeriksa syarat administrasi.
  * - Tetapi menutup order tidak boleh menjadi jalan pintas. Karena itu ketiga
- *   syarat (laporan terkirim, foto/keterangan lengkap, pengeluaran tuntas) tetap
+ *   syarat (laporan terkirim, foto/keterangan lengkap, pengeluaran harian dicatat) tetap
  *   berlaku untuk order yang ditutup dalam tenggang
  *   (config administrasi.tenggang_hari, default 7 hari).
  * - Order yang ditutup lebih lama dari tenggang = pekerjaan historis: tidak
@@ -126,7 +126,8 @@ class SyaratAdministrasiService
     }
 
     /**
-     * Foto/keterangan wajib + pengeluaran pending milik teknisi untuk satu order.
+     * Foto/keterangan wajib untuk satu order. Pengeluaran tidak lagi menunggu acc
+     * admin (13 Des 2026), jadi tidak ada penahan "pengeluaran pending".
      *
      * @return array<int, array{jenis: string, order_id: ?int, judul: string, pesan: string}>
      */
@@ -142,25 +143,6 @@ class SyaratAdministrasiService
                 $order->id,
                 $nama,
                 collect($kurang)->pluck('label')->filter()->implode(', '),
-            ));
-        }
-
-        $batas = $order->updated_at?->toDateString() ?? $order->tanggal_jadwal?->toDateString();
-        $expenses = TeknisiExpense::query()->byTeknisi($teknisi)->pending()
-            ->where(function ($query) use ($order, $batas): void {
-                $query->where('order_id', $order->id);
-                if ($batas !== null) {
-                    $query->orWhere(fn ($q) => $q->whereNull('order_id')->whereDate('tanggal_input', '<=', $batas));
-                }
-            })->get();
-
-        if ($expenses->isNotEmpty()) {
-            $hasil[] = $this->entri('pengeluaran', $order, 'Pengeluaran belum tuntas', sprintf(
-                'Order #%d (%s): terdapat %d pengeluaran pending dengan total Rp %s.',
-                $order->id,
-                $nama,
-                $expenses->count(),
-                number_format((float) $expenses->sum('nominal'), 0, ',', '.'),
             ));
         }
 

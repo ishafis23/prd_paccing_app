@@ -44,13 +44,11 @@ it('mengembalikan penghalang foto pada order selesai; laporan belum terkirim BUK
         ->toContain('foto')->not->toContain('laporan');
 });
 
-it('mengembalikan penghalang pengeluaran pending dan hilang saat disetujui', function () {
+it('pengeluaran yang belum di-acc admin tidak menahan teknisi', function () {
     $teknisi = administrasiTeknisi();
     $order = administrasiOrder($teknisi, ['laporan_terkirim_pada' => now()]);
-    $expense = TeknisiExpense::create(['teknisi_id' => $teknisi->id, 'order_id' => $order->id, 'tanggal_input' => today(), 'kategori' => 'bensin', 'qty' => 1, 'harga' => 10000, 'nominal' => 10000, 'status' => 'pending']);
+    TeknisiExpense::create(['teknisi_id' => $teknisi->id, 'order_id' => $order->id, 'tanggal_input' => today(), 'kategori' => 'bensin', 'qty' => 1, 'harga' => 10000, 'nominal' => 10000, 'status' => 'pending']);
 
-    expect(collect(app(SyaratAdministrasiService::class)->penghalang($teknisi))->pluck('jenis')->all())->toContain('pengeluaran');
-    $expense->update(['status' => 'approved']);
     expect(collect(app(SyaratAdministrasiService::class)->penghalang($teknisi))->where('jenis', 'pengeluaran'))->toBeEmpty();
 });
 
@@ -117,28 +115,4 @@ it('order yang ditutup lebih lama dari tenggang tidak lagi menahan keberangkatan
         ->not->toContain($lama->id);
 
     expect(app(TeknisiService::class)->berangkat($berikutnya, $teknisi)->status)->toBe(OrderStatus::MenujuLokasi);
-});
-
-it('pengeluaran pending tetap menahan keberangkatan walau order sudah ditutup', function () {
-    $teknisi = administrasiTeknisi();
-    $order = administrasiOrder($teknisi, [
-        'status' => OrderStatus::Selesai,
-        'metode_dipilih' => PaymentMethod::Transfer,
-        'laporan_terkirim_pada' => now(),
-        'ditutup_pada' => now(),
-    ]);
-
-    TeknisiExpense::create([
-        'teknisi_id' => $teknisi->id,
-        'order_id' => $order->id,
-        'kategori' => 'bensin',
-        'nominal' => 25000,
-        'tanggal_input' => today(),
-        'status' => 'pending',
-    ]);
-
-    $berikutnya = administrasiOrder($teknisi, ['status' => OrderStatus::Terjadwal]);
-
-    expect(fn () => app(TeknisiService::class)->berangkat($berikutnya, $teknisi))
-        ->toThrow(BusinessRuleException::class, 'pengeluaran pending');
 });

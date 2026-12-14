@@ -50,7 +50,7 @@ class ExpenseTrackingTest extends TestCase
             'teknisi_id' => $this->teknisi->id,
             'kategori' => 'bensin',
             'nominal' => 100000,
-            'status' => 'pending',
+            'status' => 'approved',
         ]);
     }
 

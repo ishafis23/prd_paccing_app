@@ -2,7 +2,7 @@
     {{-- Page header --}}
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Manajemen Pengeluaran Teknisi</h1>
-        <p class="text-sm text-gray-500">Tinjau dan setujui pengeluaran yang dilaporkan oleh teknisi</p>
+        <p class="text-sm text-gray-500">Pengeluaran teknisi langsung tercatat disetujui. Klik Revisi atau Tolak bila ada yang salah.</p>
     </div>
 
     {{-- Flash messages --}}
@@ -19,16 +19,9 @@
 
     {{-- Summary Cards --}}
     <div class="flex flex-wrap gap-3">
-        {{-- Pending total --}}
-        <div class="min-w-[9rem] flex-1 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Menunggu Persetujuan</p>
-            <p class="mt-1 text-lg font-bold text-yellow-600">{{ $this->summaryBulan['count_pending'] ?? 0 }}</p>
-            <p class="text-xs text-gray-400">{{ $this->formatRupiah($this->summaryBulan['total_pending'] ?? 0) }}</p>
-        </div>
-
         {{-- Approved total --}}
         <div class="min-w-[9rem] flex-1 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
-            <p class="text-xs font-medium text-gray-500">Sudah Disetujui</p>
+            <p class="text-xs font-medium text-gray-500">Disetujui</p>
             <p class="mt-1 text-lg font-bold text-green-600">{{ $this->summaryBulan['count_approved'] ?? 0 }}</p>
             <p class="text-xs text-gray-400">{{ $this->formatRupiah($this->summaryBulan['total_approved'] ?? 0) }}</p>
         </div>
@@ -36,14 +29,15 @@
         {{-- Rejected total --}}
         <div class="min-w-[9rem] flex-1 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
             <p class="text-xs font-medium text-gray-500">Ditolak</p>
-            <p class="mt-1 text-lg font-bold text-red-600">{{ $this->summaryBulan['total_rejected'] ?? 0 }}</p>
+            <p class="mt-1 text-lg font-bold text-red-600">{{ $this->summaryBulan['count_rejected'] ?? 0 }}</p>
+            <p class="text-xs text-gray-400">{{ $this->formatRupiah($this->summaryBulan['total_rejected'] ?? 0) }}</p>
         </div>
 
         {{-- Month total --}}
         <div class="min-w-[9rem] flex-1 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-100">
             <p class="text-xs font-medium text-gray-500">Total Bulan Ini</p>
             <p class="mt-1 text-lg font-bold text-blue-600">
-                {{ $this->formatRupiah(($this->summaryBulan['total_pending'] ?? 0) + ($this->summaryBulan['total_approved'] ?? 0)) }}
+                {{ $this->formatRupiah($this->summaryBulan['total_approved'] ?? 0) }}
             </p>
         </div>
     </div>
@@ -86,10 +80,9 @@
         {{-- Tab status --}}
         @php
             $tabs = [
-                'pending' => ['Menunggu', $this->summaryBulan['count_pending'] ?? 0],
+                '' => ['Semua', null],
                 'approved' => ['Disetujui', $this->summaryBulan['count_approved'] ?? 0],
                 'rejected' => ['Ditolak', $this->summaryBulan['count_rejected'] ?? 0],
-                '' => ['Semua', null],
             ];
         @endphp
         <div class="flex flex-wrap gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-gray-100">
@@ -105,14 +98,12 @@
     @else
         {{-- Rekap per kategori --}}
         <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
-            <p class="px-4 pt-3 text-xs text-gray-500">Ke mana uang pengeluaran teknisi bulan ini dipakai. Total = menunggu + disetujui (yang ditolak tidak dihitung).</p>
+            <p class="px-4 pt-3 text-xs text-gray-500">Ke mana uang pengeluaran teknisi bulan ini dipakai. Yang ditolak tidak dihitung.</p>
             <table class="mt-2 w-full">
                 <thead class="border-b border-gray-100 bg-gray-50">
                     <tr>
                         <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600">Kategori</th>
                         <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600">Item</th>
-                        <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600">Menunggu</th>
-                        <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600">Disetujui</th>
                         <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600">Total</th>
                     </tr>
                 </thead>
@@ -121,12 +112,10 @@
                         <tr>
                             <td class="px-4 py-2 text-xs font-medium text-gray-800">{{ $this->getKategoriLabel($kat) }}</td>
                             <td class="px-4 py-2 text-right text-xs text-gray-500">{{ $data['count'] }}</td>
-                            <td class="px-4 py-2 text-right text-xs text-yellow-600">{{ $this->formatRupiah($data['pending']) }}</td>
-                            <td class="px-4 py-2 text-right text-xs text-green-600">{{ $this->formatRupiah($data['approved']) }}</td>
                             <td class="px-4 py-2 text-right text-xs font-bold text-gray-900">{{ $this->formatRupiah($data['total']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-6 text-center text-sm text-gray-500">Tidak ada data bulan ini</td></tr>
+                        <tr><td colspan="3" class="px-4 py-6 text-center text-sm text-gray-500">Tidak ada data bulan ini</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -242,15 +231,21 @@
                             </td>
                             <td class="px-4 py-2 text-xs">
                                 <div class="flex gap-1">
-                                    @if ($expense->status !== 'approved')
+                                    @if ($expense->status === 'rejected')
                                         <button
                                             type="button"
                                             wire:click="quickApprove({{ $expense->id }})"
                                             wire:loading.attr="disabled"
                                             class="rounded px-2 py-1 font-medium text-green-600 hover:bg-green-50 disabled:opacity-50">
-                                            Setuju
+                                            Setujui lagi
                                         </button>
                                     @endif
+                                    <button
+                                        type="button"
+                                        wire:click="bukaRevisi({{ $expense->id }})"
+                                        class="rounded px-2 py-1 font-medium text-blue-600 hover:bg-blue-50">
+                                        Revisi
+                                    </button>
                                     @if ($expense->status !== 'rejected')
                                         <button
                                             type="button"
@@ -260,8 +255,10 @@
                                         </button>
                                     @endif
                                 </div>
-                                @if ($expense->status === 'rejected' && $expense->catatan_approval)
-                                    <p class="mt-1 text-[11px] text-red-500">Alasan: {{ $expense->catatan_approval }}</p>
+                                @if ($expense->catatan_approval)
+                                    <p class="mt-1 text-[11px] {{ $expense->status === 'rejected' ? 'text-red-500' : 'text-amber-600' }}">
+                                        {{ $expense->status === 'rejected' ? 'Alasan: ' : '' }}{{ $expense->catatan_approval }}
+                                    </p>
                                 @endif
                             </td>
                         </tr>
@@ -375,8 +372,8 @@
             <div class="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
                 <div class="flex items-start justify-between">
                     <div>
-                        <h2 class="font-bold text-gray-900">Tambah Pengeluaran Manual</h2>
-                        <p class="text-xs text-gray-500">Langsung tercatat disetujui (dicatat oleh admin).</p>
+                        <h2 class="font-bold text-gray-900">{{ $revisiId ? 'Revisi Pengeluaran' : 'Tambah Pengeluaran Manual' }}</h2>
+                        <p class="text-xs text-gray-500">Langsung tercatat disetujui.</p>
                     </div>
                     <button type="button" wire:click="tutupTambah" class="text-gray-400 hover:text-gray-600">
                         <x-heroicon-o-x-mark class="h-5 w-5" />
@@ -386,7 +383,7 @@
                 <form wire:submit="simpanManual" class="space-y-3">
                     <div>
                         <label class="block text-xs font-medium text-gray-700">Teknisi</label>
-                        <select wire:model="formTeknisiId" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <select wire:model="formTeknisiId" @disabled($revisiId) class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                             <option value="">— Pilih teknisi —</option>
                             @foreach ($this->teknisList as $tech)
                                 <option value="{{ $tech->id }}">{{ $tech->name }}</option>
